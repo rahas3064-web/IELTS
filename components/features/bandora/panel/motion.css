@@ -44,41 +44,11 @@
   to { opacity: 1; }
 }
 
-.bd-node--current {
-  animation: bd-unlock 300ms var(--bd-ease), bd-ring 700ms var(--bd-ease) 300ms infinite;
-}
-.bd-path__go {
-  animation: bd-float 700ms var(--bd-ease) infinite;
+.bd-path__item[data-state="current"] .bd-path__hit {
+  animation: bd-fade 300ms var(--bd-ease);
 }
 .bd-nodesheet {
   animation: bd-sheet 300ms var(--bd-ease);
-}
-.bd-path__seg {
-  position: absolute;
-  z-index: 0;
-  top: 74px;
-  width: 2px;
-  height: calc(100% + 8px);
-  inset-inline-start: 36px;
-  overflow: visible;
-  pointer-events: none;
-}
-.bd-path__item:nth-child(even) .bd-path__seg {
-  inset-inline-start: auto;
-  inset-inline-end: 36px;
-}
-.bd-path__item:last-child .bd-path__seg { display: none; }
-.bd-path__seg line {
-  stroke: var(--bd-navy);
-  stroke-width: 2;
-  stroke-dasharray: 100;
-  stroke-dashoffset: 100;
-  animation: bd-seg 350ms var(--bd-ease) forwards;
-}
-.bd-node[data-state="done"] [data-bd-icon="check"] path {
-  stroke-dasharray: 100;
-  stroke-dashoffset: 100;
-  animation: bd-check 350ms var(--bd-ease) forwards;
 }
 .bd-lesson__ok { animation: bd-slide 300ms var(--bd-ease); }
 .bd-lesson__almost { animation: bd-shake 300ms var(--bd-ease) 1; }
@@ -86,8 +56,7 @@
 .bd-done__fill { transition: width 350ms var(--bd-ease); }
 
 @media (prefers-reduced-motion: reduce) {
-  .bd-app .bd-node--current,
-  .bd-app .bd-path__go,
+  .bd-app .bd-path__item[data-state="current"] .bd-path__hit,
   .bd-app .bd-lesson__almost {
     animation: none !important;
   }
@@ -96,9 +65,7 @@
   }
   .bd-app .bd-nodesheet,
   .bd-app .bd-lesson__ok,
-  .bd-app .bd-done,
-  .bd-app .bd-path__seg line,
-  .bd-app .bd-node[data-state="done"] [data-bd-icon="check"] path {
+  .bd-app .bd-done {
     animation: bd-fade 200ms ease-out !important;
   }
 }

@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
@@ -60,8 +60,6 @@ describe("bandora panel tokens and icons", () => {
   const tokens = readFileSync(new URL("../components/features/bandora/panel/tokens.css", import.meta.url), "utf8");
   const frame = readFileSync(new URL("../components/features/bandora/panel/ui/app-frame.tsx", import.meta.url), "utf8");
   const landing = readFileSync(new URL("../components/features/bandora/landing-page.tsx", import.meta.url), "utf8");
-  const iconDir = new URL("../components/features/bandora/panel/icons/", import.meta.url);
-  const svgs = readdirSync(iconDir).filter((name) => name.endsWith(".svg")).sort();
 
   it("matches the approved panel palette", () => {
     expect(tokens).toContain("--bd-bg: #F6F1E7");
@@ -91,45 +89,18 @@ describe("bandora panel tokens and icons", () => {
     expect(tokens).toContain('--bd-font-logo: "Playfair Display", Georgia, serif');
   });
 
-  it("loads Newsreader in the panel and leaves the landing alone", () => {
-    expect(frame).toContain("family=Newsreader");
-    expect(landing).not.toContain("Newsreader");
+  it("loads Newsreader from this origin and does not call Google Fonts", () => {
+    const fonts = readFileSync(new URL("../components/features/bandora/fonts.css", import.meta.url), "utf8");
+    expect(fonts).toContain('font-family: "Newsreader"');
+    expect(frame).not.toContain("fonts.googleapis.com");
+    expect(landing).not.toContain("fonts.googleapis.com");
+    expect(landing).not.toContain("cdn.jsdelivr.net");
   });
 
-  it("ships 29 original icons at 24px with a 1.75 stroke", () => {
-    expect(svgs).toHaveLength(29);
-    expect(readFileSync(new URL("./NOTICE.txt", iconDir), "utf8")).toContain("back-rtl");
-    for (const name of svgs) {
-      const svg = readFileSync(new URL(`./${name}`, iconDir), "utf8");
-      expect(svg).toContain('viewBox="0 0 24 24"');
-      expect(svg).toContain('width="24"');
-      expect(svg).toContain('height="24"');
-      expect(svg).toContain('fill="none"');
-      expect(svg).toContain('aria-hidden="true"');
-      const stroked = svg.match(/<[^>]*\sstroke="[^"]+"[^>]*>/g) ?? [];
-      expect(stroked.length).toBeGreaterThan(0);
-      for (const tag of stroked) {
-        expect(tag).toContain('stroke-width="1.75"');
-        expect(tag).toContain('stroke-linecap="round"');
-        expect(tag).toContain('stroke-linejoin="round"');
-      }
-    }
-    const home = readFileSync(new URL("./nav-home.svg", iconDir), "utf8");
-    const homeActive = readFileSync(new URL("./nav-home-active.svg", iconDir), "utf8");
-    expect(home).toContain('fill="#E8E2D4"');
-    expect(home).toContain('stroke="#6B6757"');
-    expect(homeActive).toContain('fill="#C9CEDC"');
-    expect(homeActive).toContain('stroke="#1F2E54"');
-    expect(readFileSync(new URL("./check.svg", iconDir), "utf8")).toContain('stroke="#4E7B62"');
-    expect(readFileSync(new URL("./streak-flame.svg", iconDir), "utf8")).toContain('fill="#B08D4A"');
-    expect(readFileSync(new URL("./premium-crown.svg", iconDir), "utf8")).toContain('fill="#7A5C1E"');
-    expect(readFileSync(new URL("./back-rtl.svg", iconDir), "utf8")).toContain("M9.2 5.6 16.4 12 9.2 18.4");
-    for (const name of svgs) {
-      const svg = readFileSync(new URL(`./${name}`, iconDir), "utf8");
-      const gold = name === "streak-flame.svg" || name === "premium-crown.svg";
-      expect(svg.includes("#B08D4A")).toBe(gold);
-      expect(svg.includes("#7A5C1E")).toBe(name === "premium-crown.svg");
-      expect(svg.includes("#4E7B62")).toBe(name === "check.svg");
-    }
+  it("draws panel icons from Material Symbols outlined", () => {
+    const source = readFileSync(new URL("../components/features/bandora/panel/icons/bd-icon.tsx", import.meta.url), "utf8");
+    expect(source).toContain("@material-symbols/svg-400/outlined/home.svg");
+    expect(source).toContain('fill="currentColor"');
+    expect(source).not.toContain("nav-home-active");
   });
 });

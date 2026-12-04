@@ -1,4 +1,5 @@
 import { useLocation } from "react-router-dom";
+import Link from "@/components/link";
 import { useT } from "@/src/i18n";
 import { useAuth } from "@/src/auth/auth-provider";
 import { BdIcon } from "@/components/features/bandora/panel/icons/bd-icon";
@@ -9,8 +10,8 @@ import { StreakBadge } from "@/components/features/bandora/panel/shell/streak-ba
 import { NotificationsBell } from "@/components/features/bandora/panel/shell/notifications-bell";
 import { AvatarMenu } from "@/components/features/bandora/panel/shell/avatar-menu";
 
-/** Greeting and the day's stats. Other routes keep a title. More and notifications stay here. */
-export function Header({ onMore }: { onMore: () => void }) {
+/** Greeting and the day's stats. The gear opens profile. More lives in the bottom bar. */
+export function Header() {
   const { t, digits } = useT();
   const { pathname } = useLocation();
   const { me } = useAuth();
@@ -31,9 +32,9 @@ export function Header({ onMore }: { onMore: () => void }) {
           <span>{digits(goal.done)} {t("home.goalOf")} {digits(goal.total)}</span>
         </p>
         <NotificationsBell />
-        <button type="button" className="bd-header__more" aria-label={t("nav.more")} onClick={onMore}>
-          <BdIcon name="settings" size={22} />
-        </button>
+        <Link href="/app/profile" className="bd-iconbtn" aria-label={t("nav.profile")}>
+          <BdIcon name="settings" size={24} />
+        </Link>
         <AvatarMenu />
       </div>
     </header>

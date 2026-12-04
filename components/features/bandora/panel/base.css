@@ -111,6 +111,42 @@
   display: inline-block;
 }
 
+.bd-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.bd-week__day {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 6px 2px;
+  border: 1px solid var(--bd-border);
+  border-radius: 4px;
+  background: var(--bd-surface);
+  color: var(--bd-navy);
+  font: inherit;
+}
+
+.bd-week__day[data-active="true"] {
+  background: var(--bd-item);
+}
+
+.bd-week__day[data-selected="true"] {
+  background: var(--bd-select);
+  border-color: var(--bd-navy);
+}
+
+.bd-week__mark {
+  width: 6px;
+  height: 6px;
+  border-radius: 4px;
+  background: var(--bd-navy);
+}
+
 /* Logo (same as landing) */
 .bd-logo {
   color: var(--bd-navy);
@@ -135,6 +171,11 @@
   border-radius: var(--bd-radius);
   background: var(--bd-surface);
   padding: 24px;
+}
+
+.bd-card--lead {
+  background: var(--bd-select);
+  border-color: color-mix(in srgb, var(--bd-gold) 55%, var(--bd-border));
 }
 
 @media (min-width: 768px) {
@@ -178,6 +219,27 @@
 .bd-app .bd-btn--outline:hover:not(:disabled) {
   background: var(--bd-outline-hover);
   color: var(--bd-navy);
+}
+
+.bd-app .bd-btn--tonal {
+  border-color: transparent;
+  background: var(--bd-wash);
+  color: var(--bd-navy);
+}
+
+.bd-app .bd-btn--tonal:hover:not(:disabled) {
+  background: var(--bd-item);
+  color: var(--bd-navy);
+}
+
+.bd-app .bd-btn--text {
+  border-color: transparent;
+  background: transparent;
+  color: var(--bd-navy);
+}
+
+.bd-app .bd-btn--text:hover:not(:disabled) {
+  background: var(--bd-item);
 }
 
 .bd-btn:active:not(:disabled) {
@@ -271,8 +333,17 @@
   margin-top: 4px;
 }
 
+.bd-check a,
+.bd-check span {
+  white-space: normal;
+}
+
+.bd-check a {
+  white-space: nowrap;
+}
+
 .bd-alert {
-  margin: 0 0 16px;
+  margin: 8px 0 0;
   border: 1px solid var(--bd-border);
   border-inline-start: 3px solid var(--bd-danger);
   border-radius: var(--bd-radius-sm);

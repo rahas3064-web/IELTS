@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { X } from "lucide-react";
 import { useT } from "@/src/i18n";
+import { BdIcon } from "@/components/features/bandora/panel/icons/bd-icon";
 
 const FOCUSABLE = "a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex='-1'])";
 
@@ -67,7 +67,7 @@ export function Modal({ open, onClose, title, children, variant = "sheet", dismi
           <h2 id={titleId} className="bd-modal__title">{title}</h2>
           {dismissible ? (
             <button type="button" className="bd-iconbtn" aria-label={t("common.close")} onClick={onClose}>
-              <X size={18} strokeWidth={1.6} aria-hidden />
+              <BdIcon name="close" size={24} />
             </button>
           ) : null}
         </div>

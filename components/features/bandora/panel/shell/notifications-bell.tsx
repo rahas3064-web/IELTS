@@ -1,6 +1,6 @@
 import { useId } from "react";
-import { Bell } from "lucide-react";
 import Link from "@/components/link";
+import { BdIcon } from "@/components/features/bandora/panel/icons/bd-icon";
 import { toast } from "sonner";
 import { useT } from "@/src/i18n";
 import { ErrorState } from "@/components/features/bandora/panel/ui/states";
@@ -72,7 +72,7 @@ export function NotificationsBell() {
         aria-controls={popover.open ? panelId : undefined}
         onClick={popover.toggle}
       >
-        <Bell size={18} strokeWidth={1.6} aria-hidden />
+        <BdIcon name="notifications" size={24} />
         {unread > 0 ? (
           <span className="bd-badge" data-testid="unread-badge" aria-hidden>
             {unread > BADGE_CAP ? `${n(BADGE_CAP)}+` : n(unread)}

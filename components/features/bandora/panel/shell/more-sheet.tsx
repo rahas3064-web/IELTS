@@ -1,5 +1,4 @@
 import { useLocation } from "react-router-dom";
-import { LogOut } from "lucide-react";
 import Link from "@/components/link";
 import { useT } from "@/src/i18n";
 import { Modal } from "@/components/features/bandora/panel/ui/modal";
@@ -25,13 +24,13 @@ export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => voi
               aria-current={isNavActive(pathname, item.href) ? "page" : undefined}
               onClick={onClose}
             >
-              <BdIcon name={NAV_ICONS[item.id]} active={isNavActive(pathname, item.href)} size={22} />
+              <BdIcon name={NAV_ICONS[item.id]} size={24} />
               <span>{t(item.labelKey)}</span>
             </Link>
           );
         })}
         <button type="button" className="bd-navlink" onClick={() => { onClose(); void logout(); }}>
-          <LogOut size={18} strokeWidth={1.6} aria-hidden />
+          <BdIcon name="logout" size={24} />
           <span>{t("nav.logout")}</span>
         </button>
       </nav>

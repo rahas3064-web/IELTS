@@ -33,7 +33,7 @@ function Frame() {
   return (
     <div className="bd-shell">
       <a className="bd-skip" href="#content">{t("nav.skip")}</a>
-      <Header onMore={() => setMore(true)} />
+      <Header />
       <div className="bd-shell__body">
         <Sidebar />
         <main id="content" className="bd-main" tabIndex={-1}>
@@ -44,7 +44,7 @@ function Frame() {
         </main>
       </div>
       {me && me.user.hasPassword === false ? <SetPasswordDialog /> : null}
-      <BottomNav />
+      <BottomNav onMore={() => setMore(true)} />
       <MoreSheet open={more} onClose={() => setMore(false)} />
     </div>
   );

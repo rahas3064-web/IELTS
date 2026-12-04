@@ -8,8 +8,8 @@ export const NAV_ICONS: Record<NavId, BdIconName> = {
   practice: "nav-practice",
   plan: "plan-calendar",
   mock: "node-challenge",
-  progress: "daily-goal",
-  feedback: "skill-writing",
+  progress: "nav-progress",
+  feedback: "nav-feedback",
   profile: "settings",
   subscription: "premium-crown",
 };

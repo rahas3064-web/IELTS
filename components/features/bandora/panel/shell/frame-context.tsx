@@ -4,13 +4,52 @@ import { api } from "@/src/lib/api-client";
 export type FrameData = {
   unreadCount: number;
   streak: { current: number; best: number; activeToday: boolean };
+  week: {
+    start: string;
+    today: string;
+    days: {
+      date: string;
+      activities: {
+        type: "lesson" | "practice" | "placement_skill" | "mock_section";
+        sourceId: string;
+        titleFa: string | null;
+        titleEn: string | null;
+        skill: "listening" | "reading" | "writing" | "speaking" | null;
+        completedAt: string | null;
+      }[];
+    }[];
+  };
+  xp: { total: number } | null;
+  latestBadge: {
+    key: string;
+    category: "skill" | "consistency" | "chapter" | "special";
+    titleFa: string;
+    titleEn: string;
+    sourceType: string;
+    sourceId: string;
+    unlockedAt: string;
+  } | null;
+  badges: NonNullable<FrameData["latestBadge"]>[];
   examCountdown: {
     days: number | null;
     date: string | null;
     precision: "exact" | "approx" | "unknown" | null;
     past?: boolean;
   };
-  planToday: { total: number; done: number };
+  planToday: {
+    total: number;
+    done: number;
+    hasPlan: boolean;
+    tasks: {
+      id: string;
+      titleFa: string;
+      titleEn: string;
+      skill: "listening" | "reading" | "writing" | "speaking" | null;
+      minutes: number;
+      status: "pending" | "done" | "skipped";
+      sort: number;
+    }[];
+  };
   dailyGoal: { done: number; total: number };
   path: {
     mode: "start" | "plan" | "mid";

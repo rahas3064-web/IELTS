@@ -1,6 +1,5 @@
 import { useRef, type KeyboardEvent } from "react";
 import { useLocation } from "react-router-dom";
-import { LogOut } from "lucide-react";
 import Link from "@/components/link";
 import { useT } from "@/src/i18n";
 import { BdIcon } from "@/components/features/bandora/panel/icons/bd-icon";
@@ -13,7 +12,7 @@ function SidebarLink({ item, pathname }: { item: NavItem; pathname: string }) {
   const active = isNavActive(pathname, item.href);
   return (
     <Link href={item.href} className="bd-navlink" aria-current={active ? "page" : undefined}>
-      <BdIcon name={NAV_ICONS[item.id]} active={active} size={22} />
+      <BdIcon name={NAV_ICONS[item.id]} size={24} />
       <span>{t(item.labelKey)}</span>
     </Link>
   );
@@ -53,7 +52,7 @@ export function Sidebar() {
             <SidebarLink key={item.id} item={item} pathname={pathname} />
           ))}
           <button type="button" className="bd-navlink" onClick={() => void logout()}>
-            <LogOut size={18} strokeWidth={1.6} aria-hidden />
+            <BdIcon name="logout" size={24} />
             <span>{t("nav.logout")}</span>
           </button>
         </div>

@@ -1,7 +1,7 @@
 import { useId } from "react";
 import Link from "@/components/link";
-import { UserRound } from "lucide-react";
 import { useAuth } from "@/src/auth/auth-provider";
+import { BdIcon } from "@/components/features/bandora/panel/icons/bd-icon";
 import { useT } from "@/src/i18n";
 import { LocaleSwitch } from "@/components/features/bandora/panel/shell/locale-switch";
 import { usePopover } from "@/components/features/bandora/panel/shell/use-popover";
@@ -26,7 +26,7 @@ export function AvatarMenu() {
         aria-controls={popover.open ? panelId : undefined}
         onClick={popover.toggle}
       >
-        {initial || <UserRound size={18} strokeWidth={1.6} aria-hidden />}
+        {initial || <BdIcon name="person" size={24} />}
       </button>
       {popover.open ? (
         <div className="bd-pop bd-pop--narrow" id={panelId} role="region" aria-label={t("account.menu")}>
