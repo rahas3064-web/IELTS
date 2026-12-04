@@ -74,12 +74,13 @@ describe("PUT /api/account/email-password", () => {
     expect(missing.json.error.details.field).toBe("password");
   });
 
-  it("requires re-authentication once the OTP login is older than 10 minutes", async () => {
+  it("saves the first password after the signup code has expired", async () => {
     const { device } = await learner();
+    await finishOnboarding(device);
     t.clock.advance(11 * 60);
-    const res = await setCreds(device, { email: freshEmail(), password: "long enough 1" });
-    expect(res.status).toBe(403);
-    expect(res.json.error.code).toBe("forbidden");
+    const res = await setCreds(device, { password: "long enough 1" });
+    expect(res.status).toBe(200);
+    expect(res.json.user.hasPassword).toBe(true);
   });
 
   it("accepts the current password or a fresh OTP code as re-authentication", async () => {

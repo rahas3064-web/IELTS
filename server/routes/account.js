@@ -11,7 +11,6 @@ import { isUniqueViolation, wrap } from "./util.js";
 import { DELETE_CONFIRMATION, deleteOwnAccount } from "./account-delete.js";
 import { toPublicUser } from "./me-payload.js";
 
-const RECENT_OTP_MS = 10 * 60_000;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const CHANGE_LIMIT = { max: 10, windowSec: 3600 };
 
@@ -40,10 +39,11 @@ export function accountRoutes(ctx, { mediaDir } = {}) {
   const auth = ctx.requireUser();
 
   /**
-   * Current password or a fresh OTP code. The 10-minute OTP window may set the
-   * first password only. It must not replace a password that already exists.
+   * The session from the signup code is enough for the first password.
+   * Replacing a password needs the current password or a fresh SMS code.
    */
   async function reauthenticate(user, { currentPassword, otpCode }, hasPassword) {
+    if (!hasPassword) return;
     if (currentPassword !== undefined) {
       const { rows } = await db.query("select password_hash from users where id = $1", [user.id]);
       const ok = rows[0]?.password_hash ? await verifyPassword(currentPassword, rows[0].password_hash) : false;
@@ -54,9 +54,7 @@ export function accountRoutes(ctx, { mediaDir } = {}) {
       await ctx.otp.verify({ phone: user.phone, purpose: "login", code: otpCode });
       return;
     }
-    if (hasPassword) throw reauthRequired("reauth_required");
-    const recent = await ctx.otp.hasRecentVerification({ phone: user.phone, purpose: "login", withinMs: RECENT_OTP_MS });
-    if (!recent) throw reauthRequired("reauth_required");
+    throw reauthRequired("reauth_required");
   }
 
   router.put(
