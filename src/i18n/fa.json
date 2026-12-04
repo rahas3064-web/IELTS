@@ -131,6 +131,8 @@
   "progress.badgesEmpty": "هنوز نشانی تعریف یا باز نشده.",
   "progress.badgesTitle": "نشان‌ها",
   "home.pathTitle": "مسیر",
+  "home.pathMine": "مسیر یادگیری من",
+  "home.examTitle": "آزمون",
   "home.pathEmpty": "مسیری برای نشان دادن نیست.",
   "home.resultTitle": "آخرین نتیجه",
   "home.resultLink": "دیدن نتیجه",

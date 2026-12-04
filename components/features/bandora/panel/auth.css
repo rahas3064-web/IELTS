@@ -303,6 +303,101 @@
   gap: 12px;
 }
 
+.bd-home__hero {
+  display: grid;
+  gap: 8px;
+  border-radius: var(--bd-radius);
+  background: var(--bd-navy);
+  color: var(--bd-bg);
+  padding: 16px;
+}
+
+.bd-home__hero h2 {
+  margin: 0;
+  color: var(--bd-bg);
+  font-family: var(--bd-font-display);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.bd-home__kicker {
+  margin: 0;
+  color: var(--bd-gold);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.bd-home__hero .bd-home__kicker {
+  color: var(--bd-gold);
+}
+
+.bd-card--lead .bd-home__kicker {
+  color: var(--bd-gold-deep);
+}
+
+.bd-home__action {
+  margin: 0;
+  color: var(--bd-navy);
+  font-family: var(--bd-font-display);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.bd-home__chip {
+  justify-self: start;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bd-bg) 16%, transparent);
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.bd-home__bar {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bd-bg) 22%, transparent);
+  overflow: hidden;
+}
+
+.bd-home__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--bd-gold);
+}
+
+.bd-home__sub {
+  margin: 0;
+  color: color-mix(in srgb, var(--bd-bg) 78%, transparent);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.bd-home__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.bd-home__pair > .bd-card {
+  padding: 16px;
+  min-width: 0;
+}
+
+.bd-home__pair .bd-title {
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.bd-home__pair .bd-week__day {
+  min-height: 36px;
+  padding: 4px 0;
+  font-size: 11px;
+}
+
 .bd-place-banner {
   display: grid;
   grid-template-columns: 36px 1fr;

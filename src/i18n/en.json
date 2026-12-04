@@ -131,6 +131,8 @@
   "progress.badgesEmpty": "No badges are defined or unlocked yet.",
   "progress.badgesTitle": "Badges",
   "home.pathTitle": "Path",
+  "home.pathMine": "My learning path",
+  "home.examTitle": "Exam",
   "home.pathEmpty": "There is no path to show.",
   "home.resultTitle": "Latest result",
   "home.resultLink": "View result",
