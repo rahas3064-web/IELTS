@@ -4,7 +4,9 @@ import { errorText, fieldErrorText } from "@/src/lib/error-message";
 import { useAuth } from "@/src/auth/auth-provider";
 import type { Me } from "@/src/auth/types";
 import { useT } from "@/src/i18n";
-import { IntakeBar, ProgressDots } from "@/components/features/bandora/panel/onboarding/progress-dots";
+import { ProgressDots } from "@/components/features/bandora/panel/onboarding/progress-dots";
+import { Logo } from "@/components/features/bandora/panel/ui/logo";
+import { GuestLocaleToggle } from "@/src/auth/guest-locale";
 import { StepExamType } from "@/components/features/bandora/panel/onboarding/step-exam-type";
 import { StepTarget } from "@/components/features/bandora/panel/onboarding/step-target";
 import { StepMode } from "@/components/features/bandora/panel/onboarding/step-habits";
@@ -42,7 +44,7 @@ function goalFrom(me: Me): GoalDraft {
   };
 }
 
-/** `/app/onboarding`: exam type, target and date, then placement length. Skip finishes without a mode. */
+/** Same screen as signup: logo and card, outside the panel. The three existing questions stay. */
 export function OnboardingPage() {
   const i18n = useT();
   const { t } = i18n;
@@ -105,24 +107,31 @@ export function OnboardingPage() {
   const ready = step === 1 ? examType !== null : step === 2 ? true : mode !== null;
 
   return (
-    <main className="bd-intake">
-      <IntakeBar title={t(TITLES[step])} headingRef={heading} onBack={step > 1 ? () => setStep((step - 1) as StepNumber) : undefined} />
-      <ProgressDots current={step} total={TOTAL} />
-      <p className="bd-intake__lead">{t(LEADS[step])}</p>
-      <section className="bd-card bd-intake__card">
+    <main className="bd-auth">
+      <GuestLocaleToggle />
+      <Logo href="/" />
+      <section className="bd-card bd-auth__card" aria-labelledby="onboarding-title">
+        <ProgressDots current={step} total={TOTAL} />
+        <h1 id="onboarding-title" className="bd-title" tabIndex={-1} ref={heading}>{t(TITLES[step])}</h1>
+        <p className="bd-sub bd-auth__lead">{t(LEADS[step])}</p>
         {error ? <p className="bd-alert" role="alert">{error}</p> : null}
         {step === 1 ? <StepExamType value={examType} onChange={setExamType} /> : null}
         {step === 2 ? <StepTarget draft={goal} errors={goalErrors} today={today} onChange={setGoal} /> : null}
         {step === 3 ? <StepMode value={mode} onChange={setMode} /> : null}
-      </section>
-      <button type="button" className="bd-btn bd-btn--solid bd-btn--block" disabled={busy || !ready} onClick={() => void next()}>
-        {busy ? t("common.saving") : step === TOTAL ? t("onboarding.continue") : t("common.next")}
-      </button>
-      {step === 3 ? (
-        <button type="button" className="bd-intake__skip" disabled={busy} onClick={() => void skip()}>
-          {t("onboarding.skip")}
+        <button type="button" className="bd-btn bd-btn--solid bd-btn--block" disabled={busy || !ready} onClick={() => void next()}>
+          {busy ? t("common.saving") : step === TOTAL ? t("onboarding.continue") : t("common.next")}
         </button>
-      ) : null}
+        {step > 1 ? (
+          <button type="button" className="bd-linkbtn" disabled={busy} onClick={() => setStep((step - 1) as StepNumber)}>
+            {t("common.back")}
+          </button>
+        ) : null}
+        {step === 3 ? (
+          <button type="button" className="bd-linkbtn" disabled={busy} onClick={() => void skip()}>
+            {t("onboarding.skip")}
+          </button>
+        ) : null}
+      </section>
     </main>
   );
 }
