@@ -12,6 +12,13 @@ export function previewNodes<T extends PreviewNode>(nodes: readonly T[], limit =
   return nodes.slice(start, start + limit);
 }
 
+const PATH_WAVE = [0, -1, -2, -1, 0, 1, 2, 1] as const;
+
+/** Horizontal slot for a station. 0 is the center; the sign flips with writing direction in CSS. */
+export function pathSlot(index: number): number {
+  return PATH_WAVE[index % PATH_WAVE.length];
+}
+
 export function hasExamSignal(countdown: { days: number | null; date: string | null; precision: string | null; past?: boolean }): boolean {
   return countdown.precision !== null || countdown.date !== null || countdown.days !== null || countdown.past === true;
 }

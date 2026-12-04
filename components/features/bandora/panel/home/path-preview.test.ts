@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { earnedDone, hasExamSignal, previewNodes } from "@/components/features/bandora/panel/home/path-preview";
+import { earnedDone, hasExamSignal, pathSlot, previewNodes } from "@/components/features/bandora/panel/home/path-preview";
 
 describe("home path preview", () => {
   const nodes = [
@@ -18,6 +18,10 @@ describe("home path preview", () => {
     expect(earnedDone("mid", "done")).toBe(false);
     expect(earnedDone("plan", "done")).toBe(true);
     expect(earnedDone("start", "done")).toBe(true);
+  });
+
+  it("snakes stations around the center", () => {
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 8].map(pathSlot)).toEqual([0, -1, -2, -1, 0, 1, 2, 1, 0]);
   });
 
   it("shows the exam line only when a date signal was saved", () => {

@@ -4,6 +4,7 @@ import { LandingPage } from "@/components/features/bandora/landing-page";
 import { LoginPage } from "@/components/features/bandora/panel/auth/login-page";
 import { SignupPage } from "@/components/features/bandora/panel/auth/signup-page";
 import { HomePage } from "@/components/features/bandora/panel/home-page";
+import { SoonPage } from "@/components/features/bandora/panel/home/soon-page";
 import { LessonDonePage } from "@/components/features/bandora/panel/home/lesson-done";
 import { LessonStubPage } from "@/components/features/bandora/panel/home/lesson-page";
 import { OnboardingPage } from "@/components/features/bandora/panel/onboarding/onboarding-page";
@@ -90,6 +91,8 @@ export function AppRoutes() {
           }
         >
           <Route index element={<HomePage />} />
+          <Route path="grammar/:chapterKey" element={<SoonPage />} />
+          <Route path="learn/:nodeId" element={<SoonPage />} />
           <Route path="lessons/:nodeId/done" element={<LessonDonePage />} />
           <Route path="lessons/:nodeId" element={<LessonStubPage />} />
           <Route path="notifications" element={<NotificationsPage />} />
