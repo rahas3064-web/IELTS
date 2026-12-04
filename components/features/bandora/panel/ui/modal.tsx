@@ -11,24 +11,31 @@ type ModalProps = {
   children: ReactNode;
   /** Bottom sheet on phones either way; `dialog` is centred on wide screens. */
   variant?: "sheet" | "dialog";
+  /** Required dialogs stay until the form succeeds. Escape, backdrop and the close button stay off. */
+  dismissible?: boolean;
 };
 
 /** Accessible modal: Escape and backdrop close, Tab stays inside, focus returns to the opener. */
-export function Modal({ open, onClose, title, children, variant = "sheet" }: ModalProps) {
+export function Modal({ open, onClose, title, children, variant = "sheet", dismissible = true }: ModalProps) {
   const { t } = useT();
   const panel = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  const onCloseRef = useRef(onClose);
+  const dismissibleRef = useRef(dismissible);
+  onCloseRef.current = onClose;
+  dismissibleRef.current = dismissible;
 
   useEffect(() => {
     if (!open) return;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const root = panel.current;
-    const first = root?.querySelector<HTMLElement>("input:not(:disabled), select:not(:disabled), a[href], button:not(:disabled)");
-    first?.focus();
+    const field = root?.querySelector<HTMLElement>("input:not(:disabled), select:not(:disabled), textarea:not(:disabled)");
+    const fallback = root?.querySelector<HTMLElement>(FOCUSABLE);
+    (field ?? fallback)?.focus();
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && dismissibleRef.current) {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key !== "Tab" || !root) return;
@@ -49,18 +56,20 @@ export function Modal({ open, onClose, title, children, variant = "sheet" }: Mod
       document.removeEventListener("keydown", onKey);
       opener?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
   return (
     <>
-      <button type="button" className="bd-backdrop" aria-label={t("common.close")} tabIndex={-1} onClick={onClose} />
+      {dismissible ? <button type="button" className="bd-backdrop" aria-label={t("common.close")} tabIndex={-1} onClick={onClose} /> : <div className="bd-backdrop" />}
       <div ref={panel} className={`bd-modal bd-modal--${variant}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="bd-modal__head">
           <h2 id={titleId} className="bd-modal__title">{title}</h2>
-          <button type="button" className="bd-iconbtn" aria-label={t("common.close")} onClick={onClose}>
-            <X size={18} strokeWidth={1.6} aria-hidden />
-          </button>
+          {dismissible ? (
+            <button type="button" className="bd-iconbtn" aria-label={t("common.close")} onClick={onClose}>
+              <X size={18} strokeWidth={1.6} aria-hidden />
+            </button>
+          ) : null}
         </div>
         <div className="bd-modal__body">{children}</div>
       </div>
