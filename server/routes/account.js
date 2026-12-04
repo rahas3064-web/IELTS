@@ -16,7 +16,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const CHANGE_LIMIT = { max: 10, windowSec: 3600 };
 
 const emailPasswordSchema = v.object({
-  email: v.string({ min: 3, max: 254, pattern: EMAIL_RE, transform: (s) => s.toLowerCase() }),
+  email: v.optional(v.string({ min: 3, max: 254, pattern: EMAIL_RE, transform: (s) => s.toLowerCase() })),
   password: v.string({ min: 8, max: 128, trim: false }),
   currentPassword: v.optional(v.string({ min: 1, max: 128, trim: false })),
   otpCode: v.optional(v.string({ pattern: /^\d{5}$/, transform: toLatinDigits })),
@@ -39,8 +39,11 @@ export function accountRoutes(ctx, { mediaDir } = {}) {
   const { db, now } = ctx;
   const auth = ctx.requireUser();
 
-  /** Current password, a fresh OTP code, or an OTP login in the last 10 minutes. */
-  async function reauthenticate(user, { currentPassword, otpCode }) {
+  /**
+   * Current password or a fresh OTP code. The 10-minute OTP window may set the
+   * first password only. It must not replace a password that already exists.
+   */
+  async function reauthenticate(user, { currentPassword, otpCode }, hasPassword) {
     if (currentPassword !== undefined) {
       const { rows } = await db.query("select password_hash from users where id = $1", [user.id]);
       const ok = rows[0]?.password_hash ? await verifyPassword(currentPassword, rows[0].password_hash) : false;
@@ -51,6 +54,7 @@ export function accountRoutes(ctx, { mediaDir } = {}) {
       await ctx.otp.verify({ phone: user.phone, purpose: "login", code: otpCode });
       return;
     }
+    if (hasPassword) throw reauthRequired("reauth_required");
     const recent = await ctx.otp.hasRecentVerification({ phone: user.phone, purpose: "login", withinMs: RECENT_OTP_MS });
     if (!recent) throw reauthRequired("reauth_required");
   }
@@ -62,16 +66,21 @@ export function accountRoutes(ctx, { mediaDir } = {}) {
     wrap(async (req, res) => {
       const body = parseBody(emailPasswordSchema, req.body);
       await enforceLimit(db, `acct:emailpw:${req.user.id}`, CHANGE_LIMIT.max, CHANGE_LIMIT.windowSec);
-      await reauthenticate(req.user, body);
+      const existing = await db.query("select password_hash is not null as has_password from users where id = $1", [req.user.id]);
+      await reauthenticate(req.user, body, Boolean(existing.rows[0]?.has_password));
       const passwordHash = await hashPassword(body.password);
+      const email = body.email ?? null;
       let row;
       try {
         const result = await db.query(
-          `update users set email = $2, email_verified_at = null, password_hash = $3
+          `update users set
+             email = coalesce($2, email),
+             email_verified_at = case when $2::text is null then email_verified_at else null end,
+             password_hash = $3
            where id = $1
            returning id, phone, first_name, last_name, email, role, locale, status, true as has_password,
              (phone_verified_at is not null) as phone_verified`,
-          [req.user.id, body.email, passwordHash],
+          [req.user.id, email, passwordHash],
         );
         row = result.rows[0];
       } catch (error) {

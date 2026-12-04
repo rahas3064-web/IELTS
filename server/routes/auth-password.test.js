@@ -20,6 +20,18 @@ async function learner() {
 const setCreds = (device, body) => device.request("PUT", "/api/account/email-password", { body });
 const passwordLogin = (device, body) => device.request("POST", "/api/auth/password/login", { body });
 
+async function finishOnboarding(device) {
+  const steps = [
+    { step: 1, examType: "academic" },
+    { step: 2, targetBand: 7, examDatePrecision: "unknown" },
+    { step: 3, placementMode: "quick" },
+  ];
+  for (const body of steps) {
+    const res = await device.request("PUT", "/api/onboarding", { body });
+    if (res.status !== 200) throw new Error(`onboarding failed: ${res.status} ${res.text}`);
+  }
+}
+
 describe("PUT /api/account/email-password", () => {
   it("accepts a recent OTP login, stores a hash and then works as a second login method", async () => {
     const { device: a, user } = await learner();
@@ -41,6 +53,17 @@ describe("PUT /api/account/email-password", () => {
     expect((await a.request("GET", "/api/me")).json.error.code).toBe("session_replaced");
     const audited = await t.db.query("select action from audit_logs where actor_id = $1 and action in ('account_email_password_set','auth_password_login')", [user.id]);
     expect(audited.rows.map((r) => r.action).sort()).toEqual(["account_email_password_set", "auth_password_login"]);
+  });
+
+  it("saves a password without an email and then accepts the phone", async () => {
+    const { phone, device, user } = await learner();
+    await finishOnboarding(device);
+    const res = await setCreds(device, { password: "phone password 1" });
+    expect(res.status).toBe(200);
+    expect(res.json.user).toMatchObject({ email: null, hasPassword: true, phone });
+    const login = await passwordLogin(t.client(), { phone, password: "phone password 1" });
+    expect(login.status).toBe(200);
+    expect(login.json.user.id).toBe(user.id);
   });
 
   it("enforces a minimum length of 8 and a valid email", async () => {
