@@ -3,7 +3,6 @@ import { Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "@/src/auth/auth-provider";
 import { useT } from "@/src/i18n";
 import { BottomNav } from "@/components/features/bandora/panel/shell/bottom-nav";
-import { EmailCard } from "@/components/features/bandora/panel/shell/email-card";
 import { SetPasswordDialog } from "@/components/features/bandora/panel/shell/set-password-dialog";
 import { FrameProvider } from "@/components/features/bandora/panel/shell/frame-context";
 import { Header } from "@/components/features/bandora/panel/shell/header";
@@ -44,7 +43,7 @@ function Frame() {
           <LegalLinks />
         </main>
       </div>
-      {me && me.user.hasPassword === false ? <SetPasswordDialog /> : <EmailCard />}
+      {me && me.user.hasPassword === false ? <SetPasswordDialog /> : null}
       <BottomNav />
       <MoreSheet open={more} onClose={() => setMore(false)} />
     </div>

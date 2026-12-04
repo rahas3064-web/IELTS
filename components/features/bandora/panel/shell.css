@@ -439,30 +439,6 @@
   padding: 0 4px;
 }
 
-.bd-emailcard {
-  position: relative;
-  margin: 0 16px 16px;
-  border: 1px solid var(--bd-border);
-  border-radius: var(--bd-radius);
-  background: var(--bd-wash);
-  padding: 16px 44px 16px 16px;
-  display: grid;
-  gap: 8px;
-}
-
-.bd-emailcard__close {
-  position: absolute;
-  top: 8px;
-  inset-inline-end: 8px;
-}
-
-.bd-emailcard__title {
-  margin: 0;
-  color: var(--bd-navy);
-  font-size: 16px;
-  font-weight: 700;
-}
-
 .bd-card__head {
   display: flex;
   flex-wrap: wrap;
@@ -567,9 +543,5 @@
 
   .bd-header {
     padding-inline: 24px;
-  }
-
-  .bd-emailcard {
-    margin-inline: 32px;
   }
 }
