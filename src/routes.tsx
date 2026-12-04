@@ -1,7 +1,8 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
 import Link from "@/components/link";
 import { LandingPage } from "@/components/features/bandora/landing-page";
 import { LoginPage } from "@/components/features/bandora/panel/auth/login-page";
+import { SignupPage } from "@/components/features/bandora/panel/auth/signup-page";
 import { HomePage } from "@/components/features/bandora/panel/home-page";
 import { LessonDonePage } from "@/components/features/bandora/panel/home/lesson-done";
 import { LessonStubPage } from "@/components/features/bandora/panel/home/lesson-page";
@@ -60,7 +61,7 @@ export function AppRoutes() {
             </GuestOnly>
           }
         />
-        <Route path="/signup" element={<Navigate to="/login" replace />} />
+        <Route path="/signup" element={<GuestOnly><SignupPage /></GuestOnly>} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/refund" element={<RefundPage />} />

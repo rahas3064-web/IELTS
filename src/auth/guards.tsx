@@ -24,6 +24,12 @@ export function RequireAuth({ children, onboarding = "complete" }: RequireAuthPr
     return <Navigate to={loggedOut ? "/login" : loginHref(here)} replace />;
   }
   if (onboarding === "complete" && !me.onboarding.completed) return <Navigate to="/app/onboarding" replace />;
+  // The password dialog lives on /app. Placement and the rest of the panel stay
+  // closed until that password exists. Accounts that already have one are unchanged.
+  if (me.onboarding.completed && me.user.hasPassword === false) {
+    const atHome = location.pathname === "/app" || location.pathname === "/app/";
+    if (!atHome) return <Navigate to="/app" replace />;
+  }
   if (onboarding === "incomplete" && me.onboarding.completed) {
     // A finished mode goes to the intro. Skip has no mode, so it lands on /app.
     const intro = justOnboarded && me.profile?.placementMode;

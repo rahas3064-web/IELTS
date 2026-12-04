@@ -1,14 +1,20 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Outlet } from "react-router-dom";
 import { AppFrame } from "@/components/features/bandora/panel/ui/app-frame";
 import { SessionReplaced } from "@/components/features/bandora/panel/auth/session-replaced";
 import { AuthProvider, useAuth } from "@/src/auth/auth-provider";
-import { I18nProvider } from "@/src/i18n";
+import { GuestLocaleProvider } from "@/src/auth/guest-locale";
+import { I18nProvider, type Locale } from "@/src/i18n";
 
-/** Locale = `users.locale` once signed in, `fa` before. Never read from browser storage. */
+/** Signed-in locale comes from the account. Guests choose fa or en in memory, never from browser storage. */
 function LocaleBridge({ children }: { children: ReactNode }) {
   const { me } = useAuth();
-  return <I18nProvider locale={me?.user.locale ?? "fa"}>{children}</I18nProvider>;
+  const [guest, setGuest] = useState<Locale>("fa");
+  return (
+    <GuestLocaleProvider onChange={setGuest}>
+      <I18nProvider locale={me?.user.locale ?? guest}>{children}</I18nProvider>
+    </GuestLocaleProvider>
+  );
 }
 
 function Screen() {

@@ -20,7 +20,7 @@ type PhoneStepProps = {
   onSent: (phone: string, resendAfterSec: number) => void;
   onUseEmail: () => void;
   /** Local AUTH_DEV_BYPASS only: the code step is skipped and a new number goes straight to the name step. */
-  onNeedsProfile?: (signupToken: string) => void;
+  onNeedsProfile?: (signupToken: string, phone: string) => void;
 };
 
 export function PhoneStep({ initialPhone = "", onSent, onUseEmail, onNeedsProfile }: PhoneStepProps) {
@@ -47,7 +47,7 @@ export function PhoneStep({ initialPhone = "", onSent, onUseEmail, onNeedsProfil
     try {
       if (skipCode) {
         const result = await api.post<BypassResult>("/api/auth/dev-bypass/phone", { phone });
-        if (result.needsProfile && result.signupToken) onNeedsProfile?.(result.signupToken);
+        if (result.needsProfile && result.signupToken) onNeedsProfile?.(result.signupToken, phone);
         else await refresh();
         return;
       }

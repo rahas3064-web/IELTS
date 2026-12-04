@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
+import { useAuth } from "@/src/auth/auth-provider";
 import { useT } from "@/src/i18n";
 import { BottomNav } from "@/components/features/bandora/panel/shell/bottom-nav";
 import { EmailCard } from "@/components/features/bandora/panel/shell/email-card";
+import { SetPasswordDialog } from "@/components/features/bandora/panel/shell/set-password-dialog";
 import { FrameProvider } from "@/components/features/bandora/panel/shell/frame-context";
 import { Header } from "@/components/features/bandora/panel/shell/header";
 import { MoreSheet } from "@/components/features/bandora/panel/shell/more-sheet";
@@ -13,6 +15,7 @@ import { PhoneVerifyGate } from "@/components/features/bandora/panel/auth/phone-
 
 function Frame() {
   const { t } = useT();
+  const { me } = useAuth();
   const { pathname } = useLocation();
   const [more, setMore] = useState(false);
   const title = t(pageTitleKey(pathname));
@@ -41,7 +44,7 @@ function Frame() {
           <LegalLinks />
         </main>
       </div>
-      <EmailCard />
+      {me && me.user.hasPassword === false ? <SetPasswordDialog /> : <EmailCard />}
       <BottomNav />
       <MoreSheet open={more} onClose={() => setMore(false)} />
     </div>
