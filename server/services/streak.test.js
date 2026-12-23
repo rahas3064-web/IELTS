@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "../core/tehran-time.js";
-import { computeStreak, deriveCachedStreak } from "./streak.js";
+import { computeStreak } from "./streak.js";
 
 // 2026-11-07 is a Saturday (weekday index 0) in the Iranian week.
 const SAT = "2026-11-07";
@@ -63,16 +63,20 @@ describe("computeStreak with the rest-day exemption", () => {
   const MON = day(2);
   const WED = day(4);
 
-  it("is off by default: a rest day with no activity breaks the run", () => {
-    expect(computeStreak([SAT, MON], MON, { studyDays })).toEqual({ current: 1, best: 1, activeToday: true });
+  it("is off by default: the day between study days is a real inactive day and one is forgiven", () => {
+    expect(computeStreak([SAT, MON], MON, { studyDays })).toEqual({ current: 2, best: 2, activeToday: true });
   });
 
   it("rest days neither count nor break the run when on", () => {
     expect(computeStreak([SAT, MON, WED], WED, on)).toEqual({ current: 3, best: 3, activeToday: true });
   });
 
-  it("a missed study day still breaks the run", () => {
-    expect(computeStreak([SAT, WED], WED, on)).toEqual({ current: 1, best: 1, activeToday: true });
+  it("one missed study day is forgiven when rest days are transparent", () => {
+    expect(computeStreak([SAT, WED], WED, on)).toEqual({ current: 2, best: 2, activeToday: true });
+  });
+
+  it("a second missed study day inside the window breaks, and rest days do not consume grace", () => {
+    expect(computeStreak([SAT, day(7)], day(7), on)).toEqual({ current: 1, best: 1, activeToday: true });
   });
 
   it("on a rest day today the run stays alive, activeToday is false", () => {
@@ -98,35 +102,46 @@ describe("computeStreak with the rest-day exemption", () => {
   });
 });
 
-describe("deriveCachedStreak (cache re-derived against today)", () => {
-  const cache = (lastActiveDay, current = 5, best = 9) => ({ current, best, lastActiveDay });
+describe("computeStreak rolling seven-day grace", () => {
+  const activeExcept = (from, to, missed) => {
+    const skip = new Set(missed);
+    const days = [];
+    for (let cursor = from; cursor <= to; cursor = addDays(cursor, 1)) {
+      if (!skip.has(cursor)) days.push(cursor);
+    }
+    return days;
+  };
 
-  it("shows nothing when no cache row exists", () => {
-    expect(deriveCachedStreak(null, SAT)).toEqual({ current: 0, best: 0, activeToday: false });
+  it("forgives one missed day between active days", () => {
+    expect(computeStreak([day(-2), SAT], SAT)).toEqual({ current: 2, best: 2, activeToday: true });
   });
 
-  it("active today: keeps the cached current", () => {
-    expect(deriveCachedStreak(cache(SAT), SAT)).toEqual({ current: 5, best: 9, activeToday: true });
+  it("breaks on two missed days inside one window and keeps the active suffix", () => {
+    expect(computeStreak([day(-3), SAT], SAT)).toEqual({ current: 1, best: 1, activeToday: true });
   });
 
-  it("last active yesterday: still alive, not active today", () => {
-    expect(deriveCachedStreak(cache(day(-1)), SAT)).toEqual({ current: 5, best: 9, activeToday: false });
+  it("keeps both misses when they are exactly seven days apart", () => {
+    const today = "2026-11-14";
+    const days = activeExcept("2026-10-31", today, ["2026-11-01", "2026-11-08"]);
+    expect(computeStreak(days, today)).toEqual({ current: 13, best: 13, activeToday: true });
   });
 
-  it("a stale cache from before yesterday reads as 0 (best survives)", () => {
-    expect(deriveCachedStreak(cache(day(-2)), SAT)).toEqual({ current: 0, best: 9, activeToday: false });
+  it("drops the suffix before two misses that are six days apart", () => {
+    const today = "2026-11-14";
+    const days = activeExcept("2026-10-31", today, ["2026-11-01", "2026-11-07"]);
+    expect(computeStreak(days, today)).toEqual({ current: 12, best: 12, activeToday: true });
   });
 
-  it("rest days between the last active day and today keep it alive when the exemption is on", () => {
-    // Monday (study day) was the last counted day; Tuesday is a rest day; today is Wednesday.
-    const on = { skipRestDays: true, studyDays: [0, 2, 4] };
-    expect(deriveCachedStreak(cache(day(2)), day(4), on)).toEqual({ current: 5, best: 9, activeToday: false });
-    expect(deriveCachedStreak(cache(day(2)), day(4)).current).toBe(0); // off: Tuesday was missed
+  it("treats an empty today as pending, including when yesterday was the forgiven miss", () => {
+    expect(computeStreak([day(-1)], SAT)).toEqual({ current: 1, best: 1, activeToday: false });
+    expect(computeStreak([day(-2)], SAT)).toEqual({ current: 1, best: 1, activeToday: false });
   });
 
-  it("the exemption does not rescue a missed study day", () => {
-    const on = { skipRestDays: true, studyDays: [0, 2, 4] };
-    // Last counted Saturday; Monday (study day) was missed; today is Tuesday.
-    expect(deriveCachedStreak(cache(day(0)), day(3), on).current).toBe(0);
+  it("counts a completion today after an older run has broken", () => {
+    expect(computeStreak([day(-6), SAT], SAT)).toEqual({ current: 1, best: 1, activeToday: true });
+  });
+
+  it("is zero after a long gap while today is still empty, and remembers the old run", () => {
+    expect(computeStreak(run(day(-12), 4), SAT)).toEqual({ current: 0, best: 4, activeToday: false });
   });
 });

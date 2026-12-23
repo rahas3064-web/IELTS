@@ -9,7 +9,8 @@ afterAll(() => t.close());
 describe("lesson stage progress", () => {
   it("saves feedback and the apply count, then resumes the same stage", async () => {
     const device = t.client();
-    await t.signUp(device, freshPhone());
+    const signed = await t.signUp(device, freshPhone());
+    await t.markReady(signed.json.user.id);
     const frame = await device.request("GET", "/api/frame");
     const [current, locked] = frame.json.path.chapters[0].nodes;
     const closed = await device.request("GET", `/api/lessons/${locked.id}`);
@@ -39,9 +40,13 @@ describe("lesson stage progress", () => {
 
   it("completes a node once: streak, goal, and the header stay in step, and a repeat does not count again", async () => {
     const device = t.client();
-    await t.signUp(device, freshPhone());
+    const signed = await t.signUp(device, freshPhone());
+    await t.markReady(signed.json.user.id);
     const frame = await device.request("GET", "/api/frame");
     const [lesson, practice, challenge] = frame.json.path.chapters[0].nodes;
+    const start = await device.request("POST", `/api/path/nodes/${lesson.id}/start`);
+    expect(start.json.lessonUrl).toBe(`/app/lessons/${lesson.id}`);
+    expect((await device.request("GET", `/api/lessons/${lesson.id}`)).json.titleFa).toBe("ساختار پاراگراف");
     await reachReview(device, lesson.id);
     const done = await device.request("POST", `/api/lessons/${lesson.id}/complete`);
     expect(done.status).toBe(200);

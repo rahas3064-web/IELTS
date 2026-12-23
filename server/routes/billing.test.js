@@ -18,6 +18,7 @@ beforeEach(async () => {
 async function learner(app = t) {
   const device = app.client();
   const res = await app.signUp(device, freshPhone());
+  await app.markReady(res.json.user.id);
   return { device, user: res.json.user };
 }
 const count = async (db, table, where = "true", params = []) =>

@@ -8,6 +8,7 @@ afterAll(() => t.close());
 async function learner() {
   const device = t.client();
   const signed = await t.signUp(device, freshPhone());
+  await t.markReady(signed.json.user.id);
   return { device, userId: signed.json.user.id };
 }
 

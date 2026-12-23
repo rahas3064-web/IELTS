@@ -189,7 +189,7 @@ export function AssistantPage() {
             {messages.length === 0 && !pending ? (
               <div className="bd-assistant__empty">
                 <Sparkles size={22} strokeWidth={1.4} aria-hidden />
-                <p className="bd-muted">{t("assistant.empty")}</p>
+                <p className="bd-muted">{t(usage && !usage.aiReady ? "assistant.offline" : "assistant.empty")}</p>
               </div>
             ) : null}
             {messages.map((message) => (

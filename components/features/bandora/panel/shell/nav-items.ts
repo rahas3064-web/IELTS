@@ -1,10 +1,10 @@
 export type NavId =
   | "dashboard"
+  | "learningPath"
   | "plan"
   | "practice"
   | "mock"
   | "progress"
-  | "feedback"
   | "assistant"
   | "profile"
   | "subscription";
@@ -21,11 +21,11 @@ export type NavItem = {
 const item = (id: NavId, href: string, shortKey?: string): NavItem => ({ id, href, labelKey: `nav.${id}`, shortKey });
 
 const dashboard = item("dashboard", "/app", "nav.home");
+const learningPath = item("learningPath", "/app/learning-path", "nav.learningPath.short");
 const plan = item("plan", "/app/plan", "nav.plan.short");
 const practice = item("practice", "/app/practice");
 const mock = item("mock", "/app/mock");
 const progress = item("progress", "/app/progress");
-const feedback = item("feedback", "/app/feedback");
 const assistant = item("assistant", "/app/assistant");
 const profile = item("profile", "/app/profile");
 const subscription = item("subscription", "/app/subscription");
@@ -34,16 +34,16 @@ export type NavGroup = { id: "main" | "analysis"; labelKey: string; items: reado
 
 // Placement is deliberately absent: it is reached from the dashboard card.
 export const SIDEBAR_GROUPS: readonly NavGroup[] = [
-  { id: "main", labelKey: "nav.group.main", items: [dashboard, plan, practice, mock] },
-  { id: "analysis", labelKey: "nav.group.analysis", items: [progress, feedback, assistant] },
+  { id: "main", labelKey: "nav.group.main", items: [dashboard, learningPath, plan, practice, mock] },
+  { id: "analysis", labelKey: "nav.group.analysis", items: [progress, assistant] },
 ];
 
 export const SIDEBAR_BOTTOM: readonly NavItem[] = [profile, subscription];
 
 export const NAV_ITEMS: readonly NavItem[] = [...SIDEBAR_GROUPS.flatMap((group) => group.items), ...SIDEBAR_BOTTOM];
 
-/** خانه، دستیار، تمرین. Everything else lives in More. */
-export const BOTTOM_NAV_ITEMS: readonly NavItem[] = [dashboard, assistant, practice];
+/** The path and assistant stay directly accessible on mobile. */
+export const BOTTOM_NAV_ITEMS: readonly NavItem[] = [dashboard, learningPath, practice, assistant];
 
 const SHORTCUT_IDS = new Set(BOTTOM_NAV_ITEMS.map((entry) => entry.id));
 
@@ -56,7 +56,10 @@ export function isNavActive(pathname: string, href: string): boolean {
 }
 
 export function pageTitleKey(pathname: string): string {
+  if (isNavActive(pathname, "/app/placement/result")) return "result.title";
+  if (isNavActive(pathname, "/app/placement")) return "nav.placement";
   if (isNavActive(pathname, "/app/notifications")) return "nav.notifications";
+  if (isNavActive(pathname, "/app/feedback")) return "nav.feedback";
   const match = NAV_ITEMS.find((entry) => isNavActive(pathname, entry.href));
   return match ? match.labelKey : "app.name";
 }

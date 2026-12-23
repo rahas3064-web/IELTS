@@ -230,6 +230,8 @@ export function authRoutes(ctx) {
       );
       const row = rows[0];
       const matches = await verifyPassword(body.password, row?.password_hash ?? (await dummyHash()));
+      // Unknown account, wrong password, and a phone-only account all look the same.
+      // A saved email can sign in immediately. Phone + password is the same check.
       if (!row?.password_hash || !matches) throw genericLoginFailure();
       res.json({ user: await logIn(req, res, row, "password") });
     }),

@@ -234,9 +234,10 @@ export function MockPage() {
   const data = list!;
   return (
     <section className="bd-card bd-stack" aria-labelledby="mock-title">
-      <p className="bd-kicker">{t("mock.kicker")}</p>
-      <h2 id="mock-title" className="bd-title">{t("nav.mock")}</h2>
-      <p className="bd-sub">{t("mock.body")}</p>
+      <header className="ods-mock-intro">
+        <h2 id="mock-title" className="bd-title">{t("nav.mock")}</h2>
+        <p className="bd-sub">{t("mock.body")}</p>
+      </header>
       {errorBox}
       {data && !data.enabled ? (
         <div className="bd-alert bd-alert--info bd-stack">

@@ -61,6 +61,10 @@ export const ENV_SPEC = Object.freeze([
   v("ENABLE_JOBS"),
   // Local-only switch: "true" skips the SMS code step on the real login forms. Never in production.
   v("AUTH_DEV_BYPASS", { def: "false" }),
+  v("SPEAKING_PILOT", { def: "false" }),
+  v("SPEAKING_PILOT_EXTERNAL_FEEDBACK", { def: "false" }),
+  v("SPEAKING_PILOT_USER_IDS"),
+  v("SPEAKING_PILOT_AUDIO_RETENTION_DAYS", { def: "30" }),
 ]);
 
 const MIN_SECRET_LENGTH = 32;

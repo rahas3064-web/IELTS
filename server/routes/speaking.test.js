@@ -89,6 +89,7 @@ async function attemptFor(app, phone) {
   const created = await app.signUp(device, phone);
   expect(created.status).toBe(201);
   const userId = created.json.user.id;
+  await app.markReady(userId);
   const item = await newItem(app.db, { skill: "speaking" });
   const set = await newPracticeSet(app.db, { skill: "speaking", part_no: 2 });
   await insert(app.db, "practice_set_items", { set_id: set.id, item_id: item.id });

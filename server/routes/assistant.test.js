@@ -33,6 +33,7 @@ afterAll(async () => {
 async function learner(app = t) {
   const device = app.client();
   const signed = await app.signUp(device, freshPhone());
+  await app.markReady(signed.json.user.id);
   return { device, userId: signed.json.user.id };
 }
 

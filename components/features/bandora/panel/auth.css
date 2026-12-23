@@ -429,3 +429,14 @@
   height: 36px;
   padding-block: 0;
 }
+
+/* Signup/onboarding refinement, scoped to the new-learner journey. */
+.bd-auth.rd-signup, .bd-auth.rd-onboarding { padding-block-start: 24px; gap: 16px; }
+.rd-signup .bd-check { min-height: 44px; align-items: flex-start; line-height: 1.8; }
+.rd-signup .bd-check input { flex: 0 0 20px; width: 20px; height: 20px; margin-block-start: 4px; }
+.rd-signup .bd-auth__more { justify-content: center; }
+.rd-signup .bd-auth__more .bd-linkbtn, .rd-onboarding .bd-linkbtn { min-height: 44px; }
+.rd-onboarding-progress { display: flex; justify-content: space-between; align-items: center; color: var(--bd-body); font-size: 13px; }
+.rd-onboarding .bd-choice, .rd-onboarding .bd-chip { min-height: 44px; }
+.bd-intake .bd-intake__back { min-height: 44px; min-width: 44px; }
+.bd-intake .bd-intake__skip { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }

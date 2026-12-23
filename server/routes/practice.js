@@ -4,6 +4,7 @@
 // cap is data (feature_entitlements.practice_parts, 012). AI scoring of writing/speaking uses
 // the monthly writing_scoring / speaking_scoring quota of the learner's plan.
 import express from "express";
+import { practiceAccessCopy } from "../../lib/practice-access-copy.js";
 import { ApiError } from "../core/errors.js";
 import { parseBody, v } from "../core/validate.js";
 import { commitQuota, releaseQuota, reserveQuota } from "../services/ai-quota.js";
@@ -11,6 +12,8 @@ import { practiceAccess, setIsOpen } from "../services/entitlements.js";
 import { ensureBandTables, lookupBand, scaleRaw } from "../services/band-tables.js";
 import { publicItem } from "../services/content-bank.js";
 import { PRACTICE_PROMPT_VERSION, scoreCriteria } from "../avalai.js";
+import { recordCompletion } from "../services/completion.js";
+import { completeMatchedPlanTask } from "../services/plan-completion.js";
 import { wrap } from "./util.js";
 
 const answerSchema = v.object({
@@ -21,8 +24,7 @@ const answerSchema = v.object({
 });
 
 const lockedError = (maxPart) => new ApiError(403, "forbidden", {
-  fa: `در طرح رایگان فقط بخش ${maxPart ?? 1} هر مهارت باز است (پارت ۱ لیسنینگ و اسپیکینگ، پسیج ۱ ریدینگ، تسک ۱ رایتینگ). برای بقیهٔ بخش‌ها اشتراک پریمیوم لازم است.`,
-  en: `The free plan opens part ${maxPart ?? 1} of each skill only (Listening/Speaking Part 1, Reading Passage 1, Writing Task 1). Premium opens every part.`,
+  ...practiceAccessCopy(maxPart),
   details: { upgrade: "/app/subscription", reason: "premium_part", maxPart },
 });
 
@@ -126,14 +128,14 @@ export function practiceRoutes(ctx, { score = scoreCriteria } = {}) {
     wrap(async (req, res) => {
       const body = parseBody(answerSchema, req.body);
       const { rows } = await ctx.db.query(
-        `select a.id, a.skill, a.kind, a.status from practice_attempts a
+        `select a.id, a.skill, a.kind, a.status, a.set_id from practice_attempts a
          where a.id = $1 and a.user_id = $2`,
         [req.params.id, req.user.id],
       );
       const attempt = rows[0];
       if (!attempt || attempt.status !== "in_progress") throw new ApiError(404, "not_found");
       const items = await ctx.db.query(
-        `select i.id, i.stem, i.answer_key, i.skill from practice_set_items psi
+        `select i.id, i.stem, i.answer_key, i.skill, i.question_type from practice_set_items psi
          join practice_attempts a on a.set_id = psi.set_id
          join content_items i on i.id = psi.item_id
          where a.id = $1 and i.status = 'published'`,
@@ -197,12 +199,31 @@ export function practiceRoutes(ctx, { score = scoreCriteria } = {}) {
         }
       }
       const objective = attempt.skill === "listening" || attempt.skill === "reading";
-      await ctx.db.query(
-        `update practice_attempts
-         set status = $2, completed_at = $3, raw_score = $4, max_score = $5, band = $6, counts_for_band = false, minutes_studied = 1
-         where id = $1`,
-        [attempt.id, status, ctx.now(), objective ? raw : null, objective ? items.rows.length : null, status === "scored" ? band : null],
-      );
+      await ctx.db.transaction(async (tx) => {
+        const completed = await tx.query(
+          `update practice_attempts
+           set status = $2, completed_at = $3, raw_score = $4, max_score = $5, band = $6, counts_for_band = false, minutes_studied = 1
+           where id = $1 and status = 'in_progress' returning id`,
+          [attempt.id, status, ctx.now(), objective ? raw : null, objective ? items.rows.length : null, status === "scored" ? band : null],
+        );
+        if (!completed.rows[0]) throw new ApiError(409, "conflict");
+        const submitted = body.answers.filter((answer) => byId.has(answer.itemId) && String(answer.value ?? "").trim() !== "");
+        const hasSubmittedAnswer = submitted.length > 0;
+        if (hasSubmittedAnswer && status === "scored") {
+          await completeMatchedPlanTask(tx, { userId: req.user.id, attemptId: attempt.id, skill: attempt.skill, setId: attempt.set_id,
+            questionTypes: [...new Set(submitted.map((answer) => byId.get(answer.itemId)?.question_type).filter(Boolean))], now: ctx.now() });
+        }
+        await recordCompletion(tx, {
+          userId: req.user.id,
+          activityType: "practice",
+          sourceId: attempt.id,
+          scoringFailed: status === "scoring_failed",
+          hasSubmittedAnswer,
+          band: status === "scored" ? band : null,
+          raw: objective ? raw : null,
+          max: objective ? items.rows.length : null,
+        }, ctx.now());
+      });
       res.json({
         status,
         band: status === "scored" ? band : null,

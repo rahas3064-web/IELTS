@@ -2,6 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import { createAuthContext } from "./auth/context.js";
+import { createJourneyGuard } from "./auth/journey.js";
 import { canonicalHost } from "./canonical-host.js";
 import { errorHandler, notFoundHandler } from "./core/errors.js";
 import { adminAuthRoutes, adminGuardRoutes } from "./routes/admin-auth.js";
@@ -10,6 +11,7 @@ import { adminContentRoutes, learnerContentRoutes, mediaRoutes } from "./routes/
 import { accountRoutes } from "./routes/account.js";
 import { authRoutes } from "./routes/auth.js";
 import { billingRoutes } from "./routes/billing.js";
+import { curriculumRoutes } from "./routes/curriculum.js";
 import { frameRoutes } from "./routes/frame.js";
 import { meRoutes } from "./routes/me.js";
 import { mockRoutes } from "./routes/mocks.js";
@@ -36,6 +38,7 @@ export function createApi(db, options = {}) {
 
   router.use(canonicalHost(options.config ?? {}));
   router.use(express.json({ limit: "1mb" }));
+  router.use(createJourneyGuard(auth));
 
   router.get("/api/health", (_req, res) => {
     res.json({ ok: true, time: new Date().toISOString() });
@@ -63,6 +66,7 @@ export function createApi(db, options = {}) {
   router.use("/api", onboardingRoutes(auth));
   router.use("/api", frameRoutes(auth));
   router.use("/api", pathRoutes(auth));
+  router.use("/api", curriculumRoutes(auth, options.config, { mediaDir }));
   router.use("/api", lessonRoutes(auth));
   router.use("/api", notificationRoutes(auth));
   router.use("/api/assistant", assistantRoutes(auth, options.assistant));

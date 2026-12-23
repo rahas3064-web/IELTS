@@ -6,6 +6,7 @@ import { scoreCriteria } from "../avalai.js";
 import { addDays, daysBetween, tehranDay, tehranWeekStart } from "../core/tehran-time.js";
 import { ensureBandTables, lookupBand, scaleRaw } from "../services/band-tables.js";
 import { publicItem } from "../services/content-bank.js";
+import { recordCompletion } from "../services/completion.js";
 import { overallBand } from "./mocks.js";
 import { wrap } from "./util.js";
 
@@ -120,6 +121,16 @@ function learnerItem(row, reveal) {
   return { ...item, answerKey: row.answer_key, correct: row.is_correct };
 }
 
+/**
+ * The result page may show the stored four-skill mean only when every skill has a
+ * displayable band. An unavailable Listening or Reading estimate drops the mean.
+ * It does not average the skills that remain.
+ */
+export function presentedOverall(skills, overall, gap) {
+  const ready = skills.length === 4 && skills.every((item) => item.bandEstimate === "shown" && item.band != null);
+  return ready ? { overall, gap } : { overall: null, gap: null };
+}
+
 /** @param {ReturnType<import("../auth/context.js").createAuthContext>} ctx */
 export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
   const router = express.Router();
@@ -141,6 +152,20 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
        join placement_versions v on v.id = a.version_id
        where a.id = $1 and a.user_id = $2 and v.status = 'published'`,
       [id, userId],
+    );
+    return rows[0] ?? null;
+  }
+
+  /** Published item on this attempt's paper for this skill. Client ids are not trusted. */
+  async function publishedPaperItem(attempt, skill, itemId) {
+    const { rows } = await ctx.db.query(
+      `select i.id
+       from placement_section_items psi
+       join placement_sections s on s.id = psi.section_id
+       join content_items i on i.id = psi.item_id
+       where s.version_id = $1 and s.skill = $2 and psi.item_id = $3
+         and i.status = 'published' and not i.is_dev_fixture`,
+      [attempt.version_id, skill, itemId],
     );
     return rows[0] ?? null;
   }
@@ -335,6 +360,8 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
         [attempt.id, req.params.skill],
       );
       if (skill.rows[0]?.status !== "in_progress") throw new ApiError(409, "conflict");
+      const member = await publishedPaperItem(attempt, req.params.skill, body.itemId);
+      if (!member) throw new ApiError(404, "not_found");
       await ctx.db.query(
         `insert into placement_answers (skill_attempt_id, item_id, answer)
          values ($1, $2, $3::jsonb)
@@ -357,12 +384,6 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
         [attempt.id, req.params.skill],
       );
       if (skillRow.rows[0]?.status !== "in_progress") throw new ApiError(409, "conflict");
-      const answers = await ctx.db.query(
-        `select a.id, a.answer, i.answer_key, i.stem, i.skill, i.part_no
-         from placement_answers a join content_items i on i.id = a.item_id
-         where a.skill_attempt_id = $1`,
-        [skillRow.rows[0].id],
-      );
       let band = null;
       let raw = null;
       let max = null;
@@ -371,6 +392,7 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
         // The paper is every published item of the section; an unanswered item counts as wrong.
         // (Counting only saved answers gave max_score = 0 when nothing was saved, which the
         // placement_skill_attempts_scores_valid check rejects, so the skill could never finish.)
+        // Rows that are not on this published section are ignored, so they cannot change the counts.
         const paper = await ctx.db.query(
           `select count(*)::int as n
            from placement_section_items psi
@@ -379,58 +401,91 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
            where s.version_id = $1 and s.skill = $2 and i.status = 'published' and not i.is_dev_fixture`,
           [attempt.version_id, req.params.skill],
         );
+        const onPaper = await ctx.db.query(
+          `select a.id, a.answer, i.answer_key
+           from placement_answers a
+           join content_items i on i.id = a.item_id
+           join placement_section_items psi on psi.item_id = i.id
+           join placement_sections s on s.id = psi.section_id
+           where a.skill_attempt_id = $1 and s.version_id = $2 and s.skill = $3
+             and i.status = 'published' and not i.is_dev_fixture`,
+          [skillRow.rows[0].id, attempt.version_id, req.params.skill],
+        );
         let correctCount = 0;
-        for (const answer of answers.rows) {
+        for (const answer of onPaper.rows) {
           const expected = String(answer.answer_key?.correct ?? "").trim().toLowerCase();
           const given = String(answer.answer?.value ?? "").trim().toLowerCase();
           const correct = expected !== "" && expected === given;
           if (correct) correctCount += 1;
           await ctx.db.query("update placement_answers set is_correct = $2 where id = $1", [answer.id, correct]);
         }
-        const total = Math.max(Number(paper.rows[0]?.n ?? 0), answers.rows.length);
+        const total = Number(paper.rows[0]?.n ?? 0);
         if (total > 0) {
           max = total;
           raw = Math.min(correctCount, total);
           band = await lookupBand(ctx.db, req.params.skill, scaleRaw(raw, max));
         }
       } else {
+        const answers = await ctx.db.query(
+          `select a.id, a.answer, i.answer_key, i.stem, i.skill, i.part_no
+           from placement_answers a join content_items i on i.id = a.item_id
+           where a.skill_attempt_id = $1`,
+          [skillRow.rows[0].id],
+        );
         const answer = answers.rows[0];
+        const value = typeof answer?.answer?.value === "string" ? answer.answer.value.trim() : "";
+        // A browser recording marker is not a transcript or validated speech evidence.
+        // Never send that marker (or an empty answer) to the criteria scorer.
+        const hasScorableAnswer = value !== "" && !(req.params.skill === "speaking" && value.toLowerCase() === "recorded");
         let scored = null;
-        try {
-          scored = await score({
-            skill: req.params.skill,
-            prompt: answer?.stem?.prompt ?? "",
-            answer: answer?.answer?.value ?? "",
-            partNo: answer?.part_no ?? null,
-          });
-        } catch (error) {
-          if (error?.code !== "missing_ai") throw error;
-          scored = null;
+        if (hasScorableAnswer) {
+          try {
+            scored = await score({
+              skill: req.params.skill,
+              prompt: answer?.stem?.prompt ?? "",
+              answer: value,
+              partNo: answer?.part_no ?? null,
+            });
+          } catch (error) {
+            if (error?.code !== "missing_ai") throw error;
+          }
         }
         band = scored?.band ?? null;
       }
-      await ctx.db.query(
-        `update placement_skill_attempts
-         set status = 'completed', completed_at = $2, raw_score = $3, max_score = $4, band = $5
-         where id = $1`,
-        [skillRow.rows[0].id, ctx.now(), raw, max, band],
-      );
-      const pending = await ctx.db.query(
-        "select 1 from placement_skill_attempts where attempt_id = $1 and status <> 'completed'",
-        [attempt.id],
-      );
-      if (pending.rows.length === 0) {
-        const bands = await ctx.db.query(
-          "select band from placement_skill_attempts where attempt_id = $1",
+      await ctx.db.transaction(async (tx) => {
+        await tx.query(
+          `update placement_skill_attempts
+           set status = 'completed', completed_at = $2, raw_score = $3, max_score = $4, band = $5
+           where id = $1`,
+          [skillRow.rows[0].id, ctx.now(), raw, max, band],
+        );
+        const pending = await tx.query(
+          "select 1 from placement_skill_attempts where attempt_id = $1 and status <> 'completed'",
           [attempt.id],
         );
-        const values = bands.rows.map((row) => (row.band == null ? null : Number(row.band)));
-        const overall = overallBand(values);
-        await ctx.db.query(
-          "update placement_attempts set status = 'completed', completed_at = $2, overall_band = $3 where id = $1",
-          [attempt.id, ctx.now(), overall],
-        );
-      }
+        if (pending.rows.length === 0) {
+          const bands = await tx.query(
+            "select band from placement_skill_attempts where attempt_id = $1",
+            [attempt.id],
+          );
+          const values = bands.rows.map((row) => (row.band == null ? null : Number(row.band)));
+          const overall = overallBand(values);
+          await tx.query(
+            "update placement_attempts set status = 'completed', completed_at = $2, overall_band = $3 where id = $1",
+            [attempt.id, ctx.now(), overall],
+          );
+        }
+        await recordCompletion(tx, {
+          userId: req.user.id,
+          activityType: "placement_skill",
+          sourceId: skillRow.rows[0].id,
+          scoringFailed: false,
+          hasSubmittedAnswer: true,
+          band,
+          raw,
+          max,
+        }, ctx.now());
+      });
       res.json({ band, estimate: true, official: false });
     }),
   );
@@ -446,11 +501,23 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
     );
     if (!attempt.rows[0]) return null;
     const skills = await ctx.db.query(
-      "select skill, band from placement_skill_attempts where attempt_id = $1",
+      "select skill, band, raw_score, max_score from placement_skill_attempts where attempt_id = $1",
       [attempt.rows[0].id],
     );
-    const bySkill = new Map(skills.rows.map((row) => [row.skill, row.band == null ? null : Number(row.band)]));
-    const ordered = SKILL_ORDER.map((skill) => ({ skill, band: bySkill.has(skill) ? bySkill.get(skill) : null }));
+    const bySkill = new Map(skills.rows.map((row) => [row.skill, {
+      band: row.band == null ? null : Number(row.band),
+      rawScore: row.raw_score == null ? null : Number(row.raw_score),
+      maxScore: row.max_score == null ? null : Number(row.max_score),
+    }]));
+    const ordered = SKILL_ORDER.map((skill) => {
+      const stored = bySkill.get(skill);
+      return {
+        skill,
+        band: stored ? stored.band : null,
+        rawScore: stored ? stored.rawScore : null,
+        maxScore: stored ? stored.maxScore : null,
+      };
+    });
     const overall = overallBand(ordered.map((row) => row.band));
     const known = ordered.filter((row) => row.band != null).map((row) => row.band);
     const top = known.length ? Math.max(...known) : null;
@@ -494,13 +561,29 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
     };
   }
 
+  /** Listening and Reading have no validated band estimate. Stored bands stay for the plan. */
+  function resultView(result) {
+    const skills = result.skills.map((item) => {
+      if (item.skill !== "listening" && item.skill !== "reading") {
+        return { ...item, bandEstimate: "shown", correctCount: null };
+      }
+      return {
+        ...item,
+        band: null,
+        bandEstimate: "unavailable",
+        correctCount: item.rawScore,
+      };
+    });
+    return { ...result, ...presentedOverall(skills, result.overall, result.gap), skills };
+  }
+
   router.get(
     "/placement/result",
     auth,
     wrap(async (req, res) => {
       const result = await latestResult(req.user.id, ctx.now());
       if (!result) throw new ApiError(404, "not_found");
-      res.json(result);
+      res.json(resultView(result));
     }),
   );
 
@@ -512,16 +595,17 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
       const result = await latestResult(req.user.id, ctx.now());
       if (!result) throw new ApiError(404, "not_found");
       const body = planBody(result);
+      const today = tehranDay(ctx.now());
       const week = tehranWeekStart(ctx.now());
       const id = await ctx.db.transaction(async (tx) => {
         await tx.query("update study_plans set status = 'superseded' where user_id = $1 and status = 'active'", [req.user.id]);
         const plan = await tx.query(
           `insert into study_plans (user_id, week_start, path, phase, inputs) values ($1, $2, 'auto', 1, $3::jsonb) returning id`,
-          [req.user.id, week, JSON.stringify(body)],
+          [req.user.id, week, JSON.stringify({ ...body, scheduleVersion: "rolling-v1" })],
         );
         const titles = { listening: "شنیدن", reading: "خواندن", writing: "نوشتن", speaking: "صحبت کردن" };
         for (const [index, skill] of body.priority.slice(0, 3).entries()) {
-          const day = addDays(week, index);
+          const day = addDays(today, index);
           await tx.query(
             `insert into plan_tasks (plan_id, day, sort, skill, kind, title_fa, title_en, minutes, original_day, match_rule)
              values ($1, $2, $3, $4, 'review', $5, $6, 10, $2, 'skill')`,
@@ -539,10 +623,22 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
     auth,
     wrap(async (req, res) => {
       const { rows } = await ctx.db.query(
-        `select id, inputs from study_plans where user_id = $1 and status = 'active' order by week_start desc limit 1`,
+        `select p.id, p.inputs, to_char(p.week_start, 'YYYY-MM-DD') as week_start, lp.target_band, lp.daily_minutes from study_plans p left join learner_profiles lp on lp.user_id = p.user_id where p.user_id = $1 and p.status = 'active' order by p.week_start desc limit 1`,
         [req.user.id],
       );
-      res.json({ plan: rows[0] ? { id: rows[0].id, ...rows[0].inputs } : null });
+      if (!rows[0]) return res.json({ plan: null });
+      const { rows: tasks } = await ctx.db.query(
+        `select t.id, to_char(t.day, 'YYYY-MM-DD') as day, t.title_fa as "titleFa", t.title_en as "titleEn",
+          t.skill, t.minutes, t.status, t.sort, t.kind, t.why_fa as "whyFa", t.why_en as "whyEn",
+          t.done_at as "completedAt",
+          case when a.id is not null then json_build_object('status', a.status, 'rawScore', a.raw_score, 'maxScore', a.max_score) else null end as "practiceResult"
+         from plan_tasks t
+         left join practice_attempts a on a.id = t.done_attempt_id and a.user_id = $2 and t.status = 'done' and a.completed_at is not null
+         where t.plan_id = $1 order by t.day, t.sort, t.id`,
+        [rows[0].id, req.user.id],
+      );
+
+      res.json({ plan: { id: rows[0].id, ...rows[0].inputs, today: tehranDay(ctx.now()), weekStart: rows[0].week_start, targetBand: rows[0].target_band == null ? null : Number(rows[0].target_band), dailyMinutes: rows[0].daily_minutes, tasks } });
     }),
   );
 

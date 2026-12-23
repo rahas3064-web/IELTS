@@ -33,6 +33,7 @@ describe("GET /api/me", () => {
       profile: null,
       onboarding: { completed: false, step: 1 },
       placementCompleted: false,
+      access: { onboardingCompleted: false, hasPassword: false, placementCompleted: false, next: "onboarding" },
       subscription: { plan: "free", endsAt: null },
       emailCardDismissed: false,
     });
@@ -160,6 +161,7 @@ describe("PUT /api/onboarding", () => {
     await put(device, { step: 1, examType: "academic" });
     expect((await put(device, goal({ targetBand: 6.5 }))).json.onboarding.step).toBe(3);
     await put(device, step3());
+    expect((await device.request("PUT", "/api/account/email-password", { body: { password: "long enough 1" } })).status).toBe(200);
     const edited = await put(device, { step: 1, examType: "general" });
     expect(edited.json.onboarding).toEqual({ completed: true, step: null });
     expect(edited.json.profile.examType).toBe("general");

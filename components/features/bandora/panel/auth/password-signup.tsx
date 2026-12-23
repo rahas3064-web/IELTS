@@ -6,8 +6,6 @@ import { useAuth } from "@/src/auth/auth-provider";
 import { useT } from "@/src/i18n";
 import Link from "@/components/link";
 
-const SUPPORT_EMAIL = "support@bandoraacademy.ir";
-
 type PasswordSignupProps = {
   onSignIn: () => void;
 };
@@ -15,22 +13,21 @@ type PasswordSignupProps = {
 /** Signup used while SMS.ir OTP is not configured. The phone stays unverified. */
 export function PasswordSignup({ onSignIn }: PasswordSignupProps) {
   const i18n = useT();
-  const { t } = i18n;
+  const { t, locale } = i18n;
   const { refresh } = useAuth();
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
+  const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const ids = { first: useId(), last: useId(), phone: useId(), password: useId() };
+  const ids = { name: useId(), phone: useId(), password: useId() };
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
     const normalised = normalizePhone(phone);
-    if (firstName.trim() === "" || lastName.trim() === "" || !normalised || password.length < 8) {
+    if (fullName.trim() === "" || !normalised || password.length < 8) {
       setError(t("login.signup.invalid"));
       return;
     }
@@ -42,7 +39,7 @@ export function PasswordSignup({ onSignIn }: PasswordSignupProps) {
     setError(null);
     try {
       await api.post("/api/auth/password/register", {
-        fullName: `${firstName.trim()} ${lastName.trim()}`,
+        fullName: fullName.trim(),
         phone: normalised,
         password,
         acceptedLegal: true,
@@ -58,13 +55,8 @@ export function PasswordSignup({ onSignIn }: PasswordSignupProps) {
   return (
     <form onSubmit={submit} noValidate>
       <div className="bd-field">
-        <label htmlFor={ids.first}>{t("login.profile.first")}</label>
-        <input id={ids.first} className="bd-input" autoComplete="given-name" value={firstName} onChange={(event) => setFirstName(event.target.value)} />
-      </div>
-      <div className="bd-field">
-        <label htmlFor={ids.last}>{t("login.profile.last")}</label>
-        <input id={ids.last} className="bd-input" autoComplete="family-name" value={lastName} onChange={(event) => setLastName(event.target.value)} />
-        {error ? <p className="bd-alert" role="alert">{error}</p> : null}
+        <label htmlFor={ids.name}>{t("login.profile.full")}</label>
+        <input id={ids.name} className="bd-input" autoComplete="name" value={fullName} onChange={(event) => setFullName(event.target.value)} />
       </div>
       <div className="bd-field">
         <label htmlFor={ids.phone}>{t("login.phone.label")}</label>
@@ -79,7 +71,7 @@ export function PasswordSignup({ onSignIn }: PasswordSignupProps) {
         <label className="bd-check">
           <input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} />
           <span>
-            {t("login.profile.accept")}{" "}
+            {locale === "fa" ? "با این موارد موافقم: " : "I agree to the following: "}
             <Link href="/terms">{t("legal.terms.title")}</Link>
             {" · "}
             <Link href="/privacy">{t("legal.privacy.title")}</Link>
@@ -88,15 +80,13 @@ export function PasswordSignup({ onSignIn }: PasswordSignupProps) {
           </span>
         </label>
       </div>
+      {error ? <p className="bd-alert" role="alert">{error}</p> : null}
       <button type="submit" className="bd-btn bd-btn--solid bd-btn--block" disabled={busy}>
         {busy ? t("common.saving") : t("login.signup.submit")}
       </button>
       <div className="bd-auth__more">
         <button type="button" className="bd-linkbtn" onClick={onSignIn}>{t("login.signup.haveAccount")}</button>
       </div>
-      <p className="bd-muted">
-        <a className="bd-linkbtn" href={`mailto:${SUPPORT_EMAIL}`}>{t("login.password.forgot")}</a>
-      </p>
-    </form>
+</form>
   );
 }

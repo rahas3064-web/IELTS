@@ -6,6 +6,7 @@ import { errorText } from "@/src/lib/error-message";
 import { formatClock, useT } from "@/src/i18n";
 import { BdIcon } from "@/components/features/bandora/panel/icons/bd-icon";
 import { useRecorder } from "@/components/features/bandora/panel/speaking/use-recorder";
+import "./placement-refinement.css";
 
 type SkillName = "listening" | "reading" | "writing" | "speaking";
 type Mode = "quick" | "full";
@@ -38,7 +39,7 @@ function PlayOnce({
   locked: boolean;
   onPlay: () => void;
 }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const audio = useRef<HTMLAudioElement>(null);
   const [open, setOpen] = useState(false);
   function play() {
@@ -52,51 +53,50 @@ function PlayOnce({
       <div className="bd-wave" aria-hidden="true">
         {WAVE.map((height, index) => <i key={index} style={{ height }} />)}
       </div>
-      {src ? <audio ref={audio} src={src} preload="auto" /> : null}
+      {src ? <audio ref={audio} src={src} preload="auto" /> : <p className="bd-test__meta">{locale === "fa" ? "فایل صوتی این سؤال در دسترس نیست؛ می‌توانی متن جایگزین را بخوانی. این فعالیت ارزیابی شنیداری معتبر محسوب نمی‌شود." : "Audio is unavailable for this item. You can read the substitute text; this is not a validated listening assessment."}</p>}
       {open && !src && script ? <p className="bd-test__en">{script}</p> : null}
       <button type="button" className="bd-btn bd-btn--solid bd-btn--block" disabled={locked || open} onClick={play}>
         <BdIcon name="play-once" size={22} />
-        {locked || open ? t("placement.played") : t("placement.playOnce")}
+        {src ? (locked || open ? t("placement.played") : t("placement.playOnce")) : (locked || open ? (locale === "fa" ? "متن نمایش داده شد" : "Text shown") : (locale === "fa" ? "نمایش متن جایگزین" : "Show substitute text"))}
       </button>
     </div>
   );
 }
 
-function SpeakBox({
-  mode,
-  cue,
-  onRecorded,
-}: {
-  mode: Mode | null;
-  cue?: string;
-  onRecorded: () => void;
-}) {
-  const { t, n } = useT();
+function SpeakBox({ mode, cue }: { mode: Mode | null; cue?: string }) {
+  const { t, n, locale } = useT();
   const full = mode !== "quick";
   const [prep, setPrep] = useState(full ? 60 : 0);
   const recorder = useRecorder(full ? 2 : 1);
-  const sent = useRef(false);
+  const recording = recorder.phase === "recording";
+  const ready = recorder.phase === "ready" && Boolean(recorder.blob?.size);
   useEffect(() => {
     if (prep <= 0) return undefined;
     const id = window.setTimeout(() => setPrep((left) => left - 1), 1000);
     return () => window.clearTimeout(id);
   }, [prep]);
-  useEffect(() => {
-    if (recorder.phase === "ready" && !sent.current) {
-      sent.current = true;
-      onRecorded();
-    }
-  }, [recorder.phase, onRecorded]);
   return (
-    <div className="bd-stack">
-      {full && cue ? <p className="bd-cue">{cue}</p> : null}
+    <div className="bd-stack rd-placement-speaking">
+      {full && cue ? <p className="bd-cue" dir="ltr" lang="en">{cue}</p> : null}
       <p className="bd-test__meta">{full ? (prep > 0 ? t("placement.cuePrep") : t("placement.cueTalk")) : t("placement.quickSpeak")}</p>
+      <p className="rd-speech-notice">{locale === "fa" ? "ضبط صدا برای مرور شخصی در همین مرورگر است؛ فایل ارسال نمی‌شود و فعلاً نمرهٔ معتبر اسپیکینگ در دسترس نیست." : "Recording is for self-review in this browser only. Audio is not uploaded; a validated Speaking score is not available yet."}</p>
       {prep > 0 ? <p className="bd-test__clock">{n(prep)}</p> : null}
-      {prep === 0 ? (
-        <button type="button" className="bd-btn bd-btn--solid bd-mic" onClick={() => void (recorder.phase === "recording" ? recorder.stop() : recorder.start())}>
+      {prep === 0 && !ready ? (
+        <button type="button" className="bd-btn bd-btn--outline rd-mic"
+          aria-label={t(recording ? "speaking.record.stop" : "speaking.record.start")}
+          onClick={() => void (recording ? recorder.stop() : recorder.start())}>
           <BdIcon name="mic" size={22} />
+          {t(recording ? "speaking.record.stop" : "speaking.record.start")}
         </button>
       ) : null}
+      {recording && <p role="status">{locale === "fa" ? "در حال ضبط" : "Recording"} · {n(recorder.elapsed)} {locale === "fa" ? "ثانیه" : "sec"}</p>}
+      {ready && recorder.audioUrl && (
+        <div className="bd-stack">
+          <audio controls src={recorder.audioUrl} aria-label={locale === "fa" ? "پخش صدای ضبط‌شده" : "Play back your recording"} />
+          <button type="button" className="bd-btn bd-btn--outline" onClick={recorder.discard}>{locale === "fa" ? "ضبط دوباره" : "Record again"}</button>
+        </div>
+      )}
+      {["denied","unsupported","error"].includes(recorder.phase) && <p role="alert" className="bd-test__meta">{locale === "fa" ? "میکروفون در دسترس نیست. می‌توانی بدون نمره ادامه بدهی." : "Microphone unavailable. You can continue without a score."}</p>}
     </div>
   );
 }
@@ -104,7 +104,7 @@ function SpeakBox({
 /** `/app/placement`: one skill at a time, Quick or Full clocks, play-once listening. */
 export function PlacementPage() {
   const i18n = useT();
-  const { t, digits } = i18n;
+  const { t, digits, locale } = i18n;
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const requested = params.get("mode") === "quick" || params.get("mode") === "full" ? params.get("mode") as Mode : null;
@@ -119,6 +119,10 @@ export function PlacementPage() {
   const [played, setPlayed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const booted = useRef(false);
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  const failedSaves = useRef(new Set<string>());
+  const [saving, setSaving] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
 
   async function refresh(id: string) {
     const body = await api.get<{ skills: Skill[]; mode: Mode | null }>(`/api/placement/attempts/${id}`);
@@ -168,7 +172,19 @@ export function PlacementPage() {
   async function save(itemId: string, value: string) {
     if (!attemptId || !active) return;
     setValues((current) => ({ ...current, [itemId]: value }));
-    await api.put(`/api/placement/attempts/${attemptId}/skills/${active}/answers`, { itemId, value });
+    setSaving((count) => count + 1);
+    saveQueue.current = saveQueue.current.then(async () => {
+      try {
+        await api.put(`/api/placement/attempts/${attemptId}/skills/${active}/answers`, { itemId, value });
+        failedSaves.current.delete(itemId);
+      } catch (caught) {
+        failedSaves.current.add(itemId);
+        setError(errorText(caught, i18n));
+      } finally {
+        setSaving((count) => count - 1);
+      }
+    });
+    await saveQueue.current;
   }
 
   async function playAudio() {
@@ -178,25 +194,34 @@ export function PlacementPage() {
   }
 
   async function complete() {
-    if (!attemptId || !active) return;
+    if (!attemptId || !active || submitting) return;
+    setSubmitting(true);
     setError(null);
     try {
+      await saveQueue.current;
+      if (failedSaves.current.size > 0) {
+        setError(locale === "fa" ? "بعضی پاسخ‌ها ذخیره نشده‌اند. لطفاً پاسخ‌ها را دوباره انتخاب یا ویرایش کن." : "Some answers were not saved. Select or edit them again before finishing.");
+        return;
+      }
       await api.post(`/api/placement/attempts/${attemptId}/skills/${active}/complete`);
       const rows = await refresh(attemptId);
       const next = ORDER.map((skill) => rows.find((row) => row.skill === skill)).find((row) => row && row.status !== "completed");
       if (!next) {
         setActive(null);
         setItems([]);
+        setDeadline(null);
+        setLeft(0);
         return;
       }
       await openSkill(attemptId, next.skill);
     } catch (caught) {
       setError(errorText(caught, i18n));
-    }
+    } finally { setSubmitting(false); }
   }
 
   const index = Math.max(0, ORDER.indexOf(active ?? "listening"));
   const done = skills.filter((row) => row.status === "completed").length;
+  const finished = !active && skills.length > 0 && done === skills.length;
   const clip = items.find((row) => row.audioId) ?? items[0];
 
   return (
@@ -205,13 +230,13 @@ export function PlacementPage() {
         <button type="button" className="bd-test__close" aria-label={t("placement.close")} onClick={() => navigate("/app")}>
           <BdIcon name="close" />
         </button>
-        <h1 className="bd-test__skill">{active ? t(`placement.skill.${active}`) : t("placementIntro.title")}</h1>
-        <p className="bd-test__clock">{formatClock(left, i18n.locale)}</p>
+        <h2 className="bd-test__skill">{finished ? (locale === "fa" ? "تعیین سطح به پایان رسید" : "Assessment finished") : active ? t(`placement.skill.${active}`) : t("placementIntro.title")}</h2>
+        {!finished && <p className="bd-test__clock" role="timer">{formatClock(left, i18n.locale)}</p>}
       </header>
-      <div className="bd-test__track" role="progressbar" aria-valuemin={0} aria-valuemax={ORDER.length} aria-valuenow={done}>
-        <div className="bd-test__fill" style={{ width: `${((done + (active ? 1 : 0)) / ORDER.length) * 100}%` }} />
+      <div className="bd-test__track" role="progressbar" aria-label={t("nav.placement")} aria-valuemin={0} aria-valuemax={ORDER.length} aria-valuenow={done}>
+        <div className="bd-test__fill" style={{ width: `${(done / ORDER.length) * 100}%` }} />
       </div>
-      <p className="bd-test__meta">{t("placement.progress", { n: index + 1, total: ORDER.length })}</p>
+      {finished ? <p className="bd-test__meta">{locale === "fa" ? "نتیجهٔ ثبت‌شده آمادهٔ مشاهده است." : "Your recorded results are ready to view."}</p> : active && <p className="bd-test__meta">{t("placement.progress", { n: index + 1, total: ORDER.length })}</p>}
       {error ? <p className="bd-error" role="alert">{error}</p> : null}
       {active === "listening" && items.length ? (
         <article className="bd-card bd-test__card">
@@ -220,11 +245,11 @@ export function PlacementPage() {
       ) : null}
       {items.map((item) => (
         <article key={item.id} className="bd-card bd-test__card">
-          {item.stem.passage ? <p>{item.stem.passage}</p> : null}
-          {item.stem.promptEn ? <p className="bd-test__en" dir="ltr">{item.stem.promptEn}</p> : item.stem.prompt ? <p>{item.stem.prompt}</p> : null}
+          {item.stem.passage ? <p dir="auto">{item.stem.passage}</p> : null}
+          {item.stem.promptEn ? <p className="bd-test__en" dir="ltr" lang="en">{item.stem.promptEn}</p> : item.stem.prompt ? <p dir="auto">{item.stem.prompt}</p> : null}
           {active === "writing" ? <p className="bd-test__meta">{mode === "quick" ? t("placement.writingQuick") : t("placement.writingFull")}</p> : null}
           {item.stem.options ? (
-            <div className="bd-choices">
+            <div className="bd-choices" role="radiogroup" aria-label={item.stem.promptEn || item.stem.prompt || t("nav.placement")}>
               {item.stem.options.map((option) => (
                 <label key={option} className="bd-choice">
                   <input type="radio" className="bd-sr" name={item.id} checked={values[item.id] === option} onChange={() => void save(item.id, option)} />
@@ -235,17 +260,17 @@ export function PlacementPage() {
           ) : null}
           {active === "writing" ? (
             <>
-              <textarea className="bd-input" dir="ltr" value={values[item.id] ?? ""} onChange={(event) => void save(item.id, event.target.value)} />
+              <textarea className="bd-input" dir="ltr" lang="en" aria-label={item.stem.promptEn || item.stem.prompt || t("placement.skill.writing")} value={values[item.id] ?? ""} onChange={(event) => void save(item.id, event.target.value)} />
               <p className="bd-test__meta">{t("placement.words", { n: digits(wordsIn(values[item.id] ?? "")) })}</p>
             </>
           ) : null}
-          {active === "speaking" ? <SpeakBox mode={mode} cue={item.stem.cue} onRecorded={() => void save(item.id, "recorded")} /> : null}
+          {active === "speaking" ? <SpeakBox mode={mode} cue={item.stem.cue} /> : null}
         </article>
       ))}
-      {!active && attemptId ? <Link href="/app/placement/result" className="bd-btn bd-btn--solid bd-btn--block">{t("placement.seeResult")}</Link> : null}
+      {finished && attemptId ? <Link href="/app/placement/result" className="bd-btn bd-btn--solid bd-btn--block">{t("placement.seeResult")}</Link> : null}
       {active ? (
-        <button type="button" className="bd-btn bd-btn--solid bd-btn--block" onClick={() => void complete()}>
-          {t("placement.finishSkill")}
+        <button type="button" className="bd-btn bd-btn--solid bd-btn--block" disabled={submitting || saving > 0} onClick={() => void complete()}>
+          {submitting || saving > 0 ? t("common.saving") : t("placement.finishSkill")}
         </button>
       ) : null}
     </section>

@@ -55,15 +55,18 @@ export function BandoraHeader({
   onOpenSignup: () => void;
 }) {
   return (
-    <header data-screen-label="01 Header" style={{ position: "sticky", top: 0, zIndex: 50, background: "rgba(246,241,231,.92)", backdropFilter: "blur(8px)", borderBottom: "1px solid #D9CFBB" }}>
+    <header data-screen-label="01 Header" style={{ position: "sticky", top: 0, zIndex: 50, background: "color-mix(in srgb, var(--landing-bg) 92%, transparent)", backdropFilter: "blur(8px)", borderBottom: "1px solid var(--landing-border)" }}>
       <div style={row}>
         <Logo />
         {mobile ? (
-          <button type="button" onClick={onToggleMenu} aria-label="منو" style={{ background: "none", border: "1px solid #D9CFBB", borderRadius: 4, width: 44, height: 44, display: "grid", placeItems: "center", cursor: "pointer", color: "#1F2E54" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <LoginLink onOpen={onOpenLogin} />
+            <button type="button" onClick={onToggleMenu} aria-label="منو" style={{ background: "none", border: "1px solid var(--landing-border)", borderRadius: 4, width: 44, height: 44, display: "grid", placeItems: "center", cursor: "pointer", color: "var(--landing-ink)" }}>
             <svg width="22" height="22" viewBox="0 0 24 24" style={{ width: 22, height: 22, fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" }}>
               <path d={menuIcon(menu)} />
             </svg>
           </button>
+          </div>
         ) : (
           <>
             <nav style={{ display: "flex", gap: 36, fontSize: 15 }}>
@@ -80,15 +83,15 @@ export function BandoraHeader({
         )}
       </div>
       {mobile && menu ? (
-        <div style={{ borderTop: "1px solid #D9CFBB", background: "#F6F1E7", padding: "12px 24px 24px", display: "grid", gap: 4 }}>
+        <div style={{ borderTop: "1px solid var(--landing-border)", background: "var(--landing-bg)", padding: "12px 24px 24px", display: "grid", gap: 4 }}>
           {NAV.map((item) => (
-            <a key={item.href} href={item.href} onClick={onCloseMenu} style={{ color: "#1A2238", padding: "12px 0", borderBottom: "1px solid #E7DFCD", minHeight: 44 }}>{item.label}</a>
+            <a key={item.href} href={item.href} onClick={onCloseMenu} style={{ color: "var(--landing-ink)", padding: "12px 0", borderBottom: "1px solid var(--landing-secondary)", minHeight: 44 }}>{item.label}</a>
           ))}
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 0" }}>
             <LoginLink onClick={onCloseMenu} onOpen={onOpenLogin} />
             <LangToggle lang={lang} onChange={onLang} menu />
           </div>
-          <SignupLink onClick={onCloseMenu} onOpen={onOpenSignup} style={{ background: "#1F2E54", color: "#F6F1E7", borderRadius: 4, padding: "12px 20px", textAlign: "center" }}>شروع رایگان</SignupLink>
+          <SignupLink onClick={onCloseMenu} onOpen={onOpenSignup} style={{ background: "var(--landing-primary)", color: "var(--landing-on-primary)", borderRadius: 4, padding: "12px 20px", textAlign: "center" }}>شروع رایگان</SignupLink>
         </div>
       ) : null}
     </header>
@@ -102,10 +105,10 @@ export function BandoraFooter() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,240px),1fr))", gap: 48, paddingBottom: 48 }}>
           <div>
             <Logo style={{ display: "inline-block" }} />
-            <p style={{ margin: "14px 0 0", color: "#4A5168", fontSize: 15 }}>{FOOTER_TAG}</p>
+            <p style={{ margin: "14px 0 0", color: "var(--landing-muted)", fontSize: 15 }}>{FOOTER_TAG}</p>
           </div>
           <div>
-            <div style={{ fontFamily: "'Estedad','Vazirmatn',sans-serif", fontWeight: 700, color: "#1F2E54", marginBottom: 12 }}>دسترسی سریع</div>
+            <div style={{ fontFamily: "'Estedad','Vazirmatn',sans-serif", fontWeight: 700, color: "var(--landing-ink)", marginBottom: 12 }}>دسترسی سریع</div>
             <div style={{ display: "grid", gap: 4, fontSize: 15 }}>
               {NAV.map((item) => (
                 <a key={item.href} href={item.href} className="bd-footer-link">{item.label}</a>
@@ -113,17 +116,15 @@ export function BandoraFooter() {
             </div>
           </div>
           <div>
-            <div style={{ fontFamily: "'Estedad','Vazirmatn',sans-serif", fontWeight: 700, color: "#1F2E54", marginBottom: 12 }}>ارتباط با ما</div>
-            <div style={{ display: "grid", gap: 4, fontSize: 15, color: "#4A5168" }}>
-              <div>ایمیل پشتیبانی: [ایمیل پشتیبانی]</div>
-              <div>اینستاگرام: [آیدی اینستاگرام]</div>
-              <div>تماس با ما: [شماره تماس]</div>
+            <div style={{ fontFamily: "'Estedad','Vazirmatn',sans-serif", fontWeight: 700, color: "var(--landing-ink)", marginBottom: 12 }}>ارتباط با ما</div>
+            <div style={{ display: "grid", gap: 4, fontSize: 15, color: "var(--landing-muted)" }}>
+              <div>ایمیل پشتیبانی: support@bandoraacademy.ir</div>
             </div>
           </div>
         </div>
-        <div style={{ borderTop: "1px solid #D9CFBB", paddingTop: 24, display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
+        <div style={{ borderTop: "1px solid var(--landing-border)", paddingTop: 24, display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
           <EnamadSeal />
-          <div style={{ textAlign: "center", font: "14px 'Playfair Display',serif", color: "#6B6757", direction: "ltr" }}>© 2026 Bandora. All rights reserved.</div>
+          <div style={{ textAlign: "center", font: "14px 'Playfair Display',serif", color: "var(--landing-muted)", direction: "ltr" }}>© 2026 Bandora. All rights reserved.</div>
         </div>
       </div>
     </footer>

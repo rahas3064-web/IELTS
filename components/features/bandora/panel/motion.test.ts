@@ -7,10 +7,12 @@ const path = readFileSync(new URL("./home-page.tsx", import.meta.url), "utf8");
 const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
 
 describe("panel motion", () => {
-  it("keeps the ease curve and shows the current step as a straight row", () => {
+  it("keeps the ease curve and accessible activity disclosure without connecting lines", () => {
     expect(css).toContain("cubic-bezier(.22, 1, .36, 1)");
     expect(css).toContain("bd-fade 300ms");
-    expect(path).toContain('className="bd-path__hit"');
+    expect(path).toContain('variant="text" sx={{ minHeight: 44, justifySelf: "start" }} aria-label=');
+    expect(path).toContain('aria-controls="vr-station-details"');
+    expect(path).toContain('aria-expanded={selected}');
     expect(path).not.toContain("bd-path__seg");
   });
 

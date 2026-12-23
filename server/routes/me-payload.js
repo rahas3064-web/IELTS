@@ -1,4 +1,5 @@
 // The /api/me payload, shared by GET /api/me and PUT /api/onboarding.
+import { journeyNext } from "../auth/journey.js";
 import { resolveSubscription } from "../services/billing.js";
 
 /** Public view of a users row (full phone: this is the owner's own data). */
@@ -80,6 +81,16 @@ export async function loadMe(db, userId, now = new Date()) {
     profile,
     onboarding: { completed: Boolean(row.onboarding_completed_at), step: nextStep(row) },
     placementCompleted: Boolean(row.placement_completed),
+    access: {
+      onboardingCompleted: Boolean(row.onboarding_completed_at),
+      hasPassword: Boolean(row.has_password),
+      placementCompleted: Boolean(row.placement_completed),
+      next: journeyNext({
+        onboardingCompleted: Boolean(row.onboarding_completed_at),
+        hasPassword: Boolean(row.has_password),
+        placementCompleted: Boolean(row.placement_completed),
+      }),
+    },
     // From the live subscriptions row (active, or inside the grace window); free + null otherwise.
     subscription: { plan: live.plan, endsAt: live.endsAt },
     emailCardDismissed: Boolean(row.email_card_dismissed_at),

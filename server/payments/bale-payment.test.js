@@ -63,6 +63,7 @@ beforeEach(async () => {
 async function buyer() {
   const device = t.client();
   const signed = await t.signUp(device, freshPhone());
+  await t.markReady(signed.json.user.id);
   return { device, user: signed.json.user };
 }
 

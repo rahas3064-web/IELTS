@@ -6,7 +6,8 @@ import { effectiveSubscription } from "../services/billing.js";
 import { loadFrame } from "../services/frame.js";
 import { lessonContent, lessonView, stageStep } from "../services/lesson.js";
 import { completionStep, startDecision } from "../services/path.js";
-import { dailyGoal, getStreak, recordActivity } from "../services/streak.js";
+import { recordCompletion } from "../services/completion.js";
+import { dailyGoal, getStreak } from "../services/streak.js";
 import { wrap } from "./util.js";
 
 async function openNode(ctx, userId, nodeId) {
@@ -111,7 +112,13 @@ export function lessonRoutes(ctx) {
               [req.user.id, step.next.id],
             );
           }
-          await recordActivity(tx, req.user.id, ctx.now());
+          await recordCompletion(tx, {
+            userId: req.user.id,
+            activityType: "lesson",
+            sourceId: req.params.id,
+            scoringFailed: false,
+            hasSubmittedAnswer: true,
+          }, ctx.now());
         }
         const after = await getStreak(tx, req.user.id, ctx.now());
         const goal = await tx.query(

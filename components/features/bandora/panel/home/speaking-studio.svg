@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 270" fill="none">
+  <defs>
+    <radialGradient id="light">
+      <stop stop-color="#758DA6" stop-opacity=".54"/>
+      <stop offset="1" stop-color="#526C87" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="metal">
+      <stop stop-color="#526C87"/><stop offset=".08" stop-color="#A6BCD3"/>
+      <stop offset=".26" stop-color="#FBF8F3"/><stop offset=".56" stop-color="#D4C8B8"/>
+      <stop offset=".88" stop-color="#758DA6"/><stop offset="1" stop-color="#354153"/>
+    </linearGradient>
+    <linearGradient id="enamel">
+      <stop stop-color="#141B26"/><stop offset=".13" stop-color="#354153"/><stop offset=".28" stop-color="#526C87"/>
+      <stop offset=".6" stop-color="#2A3344"/><stop offset=".91" stop-color="#141B26"/><stop offset="1" stop-color="#354153"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".3" y2="1">
+      <stop stop-color="#FBF8F3"/><stop offset=".5" stop-color="#A6BCD3"/><stop offset="1" stop-color="#526C87"/>
+    </linearGradient>
+    <radialGradient id="grille" cx=".32" cy=".3" r=".73">
+      <stop stop-color="#F4EFE6"/><stop offset=".49" stop-color="#A6BCD3"/><stop offset=".9" stop-color="#526C87"/>
+      <stop offset="1" stop-color="#2A3344"/>
+    </radialGradient>
+    <pattern id="weave" width="4" height="4" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1.1" fill="#141B26"/><circle cx="3" cy="3" r="1" fill="#141B26"/>
+      <path d="M0 2h1.5M2 4h1.5" stroke="#FBF8F3" stroke-opacity=".5" stroke-width=".6"/>
+    </pattern>
+    <filter id="blur" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="7"/></filter>
+    <path id="cap" d="M-52 4v-45a52 52 0 0 1 104 0V4q-52 12-104 0Z"/>
+    <path id="sling" d="M-68 0v15a68 68 0 0 0 136 0V0"/>
+  </defs>
+  <ellipse cx="190" cy="128" rx="211" ry="174" fill="url(#light)"/>
+  <g stroke="#A6BCD3" stroke-opacity=".22">
+    <circle cx="190" cy="131" r="106"/><circle cx="190" cy="131" r="121"/>
+    <circle cx="190" cy="131" r="142"/><circle cx="190" cy="131" r="171"/>
+  </g>
+  <ellipse cx="208" cy="244" rx="108" ry="10" fill="#141B26" filter="url(#blur)"/>
+  <g transform="translate(190 125)">
+    <path d="M-70 105v9a70 10 0 0 0 140 0v-9" fill="url(#enamel)"/>
+    <ellipse cy="105" rx="70" ry="10" fill="url(#rim)"/>
+    <ellipse cy="105" rx="66" ry="8" fill="url(#enamel)"/>
+    <rect x="-14" y="76" width="28" height="32" rx="5" fill="url(#metal)"/>
+    <path d="M-15 90h30" stroke="#141B26" stroke-width="3"/>
+    <use href="#sling" stroke="#141B26" stroke-width="16" stroke-linecap="round"/>
+    <use href="#sling" stroke="url(#rim)" stroke-width="12" stroke-linecap="round"/>
+    <use href="#sling" stroke="#1A2332" stroke-width="6"/>
+    <path d="M-73 0H73" stroke="url(#metal)" stroke-width="15"/>
+    <g transform="rotate(13)">
+      <rect x="-52" y="-90" width="104" height="153" rx="47" fill="url(#enamel)" stroke="#A6BCD3" stroke-width=".8"/>
+      <use href="#cap" fill="url(#grille)" stroke="url(#metal)" stroke-width="3"/>
+      <use href="#cap" fill="url(#weave)" opacity=".83"/>
+      <path d="M-51-33q51 10 102 0M-52 4q52 12 104 0" stroke="#141B26" stroke-width="8"/>
+      <path d="M-51-34q51 10 102 0M-52 3q52 12 104 0" stroke="url(#metal)" stroke-width="6"/>
+      <path d="M-24-85Q-40-74-40-42V4" stroke="#FBF8F3" stroke-opacity=".4" stroke-width="2"/>
+      <circle cy="33" r="14" fill="#141B26"/><circle cy="32" r="11" fill="url(#metal)"/>
+      <circle cy="32" r="8" fill="#2A3344"/><path d="M0 26v5" stroke="#F4EFE6" stroke-width="2" stroke-linecap="round"/>
+      <circle cy="53" r="2" fill="#A4BAA0"/>
+    </g>
+    <g fill="url(#metal)" stroke="#354153" stroke-width="2">
+      <circle cx="-68" r="12"/><circle cx="68" r="12"/>
+    </g>
+    <path d="M-72 4l8-8M64 4l8-8" stroke="#354153" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+</svg>

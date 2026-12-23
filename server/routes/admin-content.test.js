@@ -51,7 +51,8 @@ describe("content review", () => {
     const id = created.json.item.id;
 
     const learner = t.client();
-    await t.signUp(learner, freshPhone());
+    const signed = await t.signUp(learner, freshPhone());
+    await t.markReady(signed.json.user.id);
     const hidden = await learner.request("GET", "/api/content/published");
     expect(hidden.status).toBe(200);
     expect(hidden.json.items.find((item) => item.id === id)).toBeUndefined();

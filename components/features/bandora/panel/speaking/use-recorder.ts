@@ -7,17 +7,19 @@ function stopStream(stream: MediaStream | null) {
   stream?.getTracks().forEach((track) => track.stop());
 }
 
-export function useRecorder(part: SpeakingPart) {
+export function useRecorder(part: SpeakingPart, uploadCompatibleOnly = false) {
   const limit = recordingLimitSec(part);
   const [phase, setPhase] = useState<RecorderPhase>("idle");
   const [elapsed, setElapsed] = useState(0);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [mime, setMime] = useState<string | null>(null);
+  const [blob, setBlob] = useState<Blob | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const timerRef = useRef<number | null>(null);
   const urlRef = useRef<string | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const generation = useRef(0);
 
   function clearTimer() {
     if (timerRef.current != null) window.clearInterval(timerRef.current);
@@ -31,6 +33,7 @@ export function useRecorder(part: SpeakingPart) {
   }
 
   useEffect(() => () => {
+    generation.current++;
     clearTimer();
     stopStream(streamRef.current);
     if (urlRef.current) URL.revokeObjectURL(urlRef.current);
@@ -41,15 +44,20 @@ export function useRecorder(part: SpeakingPart) {
       setPhase("unsupported");
       return;
     }
-    const chosen = pickRecordingMime((type) => MediaRecorder.isTypeSupported(type));
+    const chosen = pickRecordingMime((type) => (!uploadCompatibleOnly || /^(audio\/mp4|audio\/webm)(;|$)/.test(type)) && MediaRecorder.isTypeSupported(type));
     if (!chosen) {
       setPhase("unsupported");
       return;
     }
+    const current = ++generation.current;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
       });
+      if (current !== generation.current) {
+        stopStream(stream);
+        return;
+      }
       streamRef.current = stream;
       chunksRef.current = [];
       let recorder;
@@ -62,8 +70,10 @@ export function useRecorder(part: SpeakingPart) {
         if (event.data.size > 0) chunksRef.current.push(event.data);
       };
       recorder.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: chosen });
-        replaceUrl(URL.createObjectURL(blob));
+        if (current !== generation.current) return;
+        const recording = new Blob(chunksRef.current, { type: recorder.mimeType || chosen });
+        setBlob(recording);
+        replaceUrl(URL.createObjectURL(recording));
         setMime(chosen);
         setPhase("ready");
         clearTimer();
@@ -81,6 +91,7 @@ export function useRecorder(part: SpeakingPart) {
         if (next >= limit && recorder.state !== "inactive") recorder.stop();
       }, 250);
     } catch (error) {
+      if (current !== generation.current) return;
       clearTimer();
       stopStream(streamRef.current);
       streamRef.current = null;
@@ -98,9 +109,13 @@ export function useRecorder(part: SpeakingPart) {
     clearTimer();
     replaceUrl(null);
     setMime(null);
+    setBlob(null);
     setElapsed(0);
     setPhase("idle");
   }
 
-  return { phase, elapsed, limit, remaining: limit - elapsed, audioUrl, mime, start, stop, discard };
+  return {
+    phase, elapsed, limit, remaining: limit - elapsed, audioUrl, mime, blob, start, stop, discard,
+    liveStream: phase === "recording" ? streamRef.current : null,
+  };
 }

@@ -21,6 +21,7 @@ async function learner({ premium = false } = {}) {
   const device = t.client();
   const signed = await t.signUp(device, freshPhone());
   const userId = signed.json.user.id;
+  await t.markReady(userId);
   if (premium) {
     await t.db.query(
       `insert into subscriptions (user_id, plan_key, status, source, reason, started_at, ends_at)
@@ -114,6 +115,7 @@ describe("mock API", () => {
       if (skill === "writing") expect(done.json.band).toBe(6);
       if (skill === "speaking") expect(done.json.label).toBe("نسخه‌ی متنی؛ تلفظ سنجیده نشده");
     }
+    expect((await device.request("GET", "/api/frame")).json.streak).toEqual({ current: 1, best: 1, activeToday: true });
     const result = await device.request("GET", `/api/mock-attempts/${id}`);
     expect(result.json.status).toBe("completed");
     expect(result.json.sections.every((s) => s.status === "completed")).toBe(true);

@@ -7,7 +7,7 @@ export function StreakBadge({ streak }: { streak: FrameData["streak"] }) {
   return (
     <p className="bd-streak" data-active={streak.activeToday ? "true" : "false"} title={t("streak.best", { n: streak.best })}>
       <BdIcon name="streak-flame" />
-      <span className="bd-num">{digits(streak.current)} {t("home.days")}</span>
+      <span aria-hidden="true" className="bd-num">{t(streak.current === 1 ? "progress.streakDay" : "progress.streakDays", { n: digits(streak.current) })}</span>
       <span className="bd-sr">{t("streak.label", { n: streak.current })}</span>
     </p>
   );

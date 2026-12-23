@@ -4,7 +4,7 @@ import { errorText } from "@/src/lib/error-message";
 import { useAuth } from "@/src/auth/auth-provider";
 import { useT } from "@/src/i18n";
 
-const SUPPORT_EMAIL = "rahas3064@gmail.com";
+const SUPPORT_EMAIL = "support@bandoraacademy.ir";
 
 type EmailLoginProps = {
   onBack?: () => void;
@@ -46,7 +46,6 @@ export function EmailLogin({ onBack, onCreateAccount }: EmailLoginProps) {
 
   return (
     <form onSubmit={submit} noValidate>
-      {error ? <p className="bd-alert" role="alert">{error}</p> : null}
       <div className="bd-field">
         <label htmlFor={emailId}>{t("login.password.identifier")}</label>
         <input
@@ -56,9 +55,12 @@ export function EmailLogin({ onBack, onCreateAccount }: EmailLoginProps) {
           dir="ltr"
           autoComplete="username"
           value={identifier}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${emailId}-e` : undefined}
           onChange={(event) => setIdentifier(event.target.value)}
         />
         <p className="bd-muted">{t("login.password.emailHint")}</p>
+        {error ? <p id={`${emailId}-e`} className="bd-alert" role="alert">{error}</p> : null}
       </div>
       <div className="bd-field">
         <label htmlFor={passwordId}>{t("login.email.password")}</label>

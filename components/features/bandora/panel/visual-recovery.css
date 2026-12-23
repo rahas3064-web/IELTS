@@ -1,0 +1,277 @@
+/* Editorial surfaces are scoped to the signed-in frame. */
+.bd-editorial-shell[data-editorial] {
+  --heading: var(--vr-ink);
+  color: var(--vr-ink);
+  background: var(--vr-bg);
+}
+
+.bd-editorial-shell .bd-header,
+.bd-editorial-shell .bd-bottomnav {
+  --bd-bg: var(--vr-bg);
+  --bd-surface: var(--vr-surface);
+  --bd-ink: var(--vr-ink);
+  --bd-navy: var(--vr-ink);
+  --bd-gold: var(--vr-focus);
+  --bd-gold-deep: var(--vr-accent);
+  --bd-border: var(--vr-border);
+  --bd-muted: var(--vr-muted);
+  --bd-item: var(--vr-raised);
+  --bd-wash: var(--vr-raised);
+}
+
+.bd-editorial-shell[data-editorial-locale="en"] {
+  --vr-interface-font: system-ui, "Vazirmatn Persian", sans-serif;
+}
+.bd-editorial-shell[data-editorial-locale="fa"] { --vr-interface-font: Vazirmatn, sans-serif; }
+.bd-editorial-shell[data-editorial] :is(.bd-header, .bd-bottomnav, .bd-sidebar, .vr-dashboard, .vr-lesson) {
+  font-family: var(--vr-interface-font);
+}
+.bd-editorial-shell[data-editorial] :is(.vr-dashboard, .vr-lesson) :is(.MuiButton-root, .MuiInputBase-root, .MuiInputLabel-root, .MuiFormControlLabel-label, .MuiMenuItem-root) {
+  font-family: var(--vr-interface-font);
+}
+
+.bd-editorial-shell .bd-sidebar {
+  background: var(--vr-navy);
+  border-inline-end-color: color-mix(in srgb, var(--vr-mist) 22%, var(--vr-navy));
+  padding: 24px 16px;
+}
+.bd-editorial-shell .vr-sidebar-brand { margin: 0 12px 28px; }
+.bd-editorial-shell .vr-sidebar-brand a,
+.bd-editorial-shell .vr-sidebar-brand a span { color: var(--vr-ivory); }
+.bd-editorial-shell .bd-sidebar .bd-navgroup__label { color: var(--vr-mist); }
+.bd-editorial-shell .bd-sidebar .bd-navlink {
+  color: var(--vr-ivory);
+  border-inline-start: 2px solid transparent;
+}
+.bd-editorial-shell .bd-sidebar .bd-navlink:hover { background: var(--vr-dark-raised); }
+.bd-editorial-shell .bd-sidebar .bd-navlink[aria-current="page"] {
+  color: var(--vr-ivory);
+  background: var(--vr-dark-raised);
+  border-inline-start-color: var(--vr-mist);
+}
+.bd-editorial-shell .bd-sidebar .bd-navgroup--bottom { border-color: var(--vr-dark-raised); }
+.bd-editorial-shell .bd-sidebar :is(a, button):focus-visible {
+  outline: 2px solid var(--vr-mist);
+  outline-offset: 2px;
+}
+
+.bd-editorial-shell[data-lesson] { grid-template-rows: 1fr; padding-bottom: 0; }
+.bd-editorial-shell[data-lesson] .bd-shell__body { grid-template-columns: minmax(0, 1fr); }
+.bd-editorial-shell[data-lesson] .bd-main { padding: 0; }
+
+.vr-dashboard { display: grid; gap: 24px; max-inline-size: 1024px; margin-inline: auto; }
+.bd-editorial-shell :is(.vr-dashboard, .vr-lesson) :is(h1, h2, h3, h4) { color: var(--vr-ink); }
+.vr-hero, .vr-lesson-top { color: var(--vr-ivory); background: var(--vr-navy); }
+.vr-hero {
+  display: grid;
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 0.55fr);
+  align-items: center;
+  border-radius: 20px;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid color-mix(in srgb, var(--vr-mist) 25%, var(--vr-navy));
+}
+.vr-hero-copy { padding: clamp(18px, 3vw, 36px); z-index: 1; }
+.bd-editorial-shell .vr-hero h2, .bd-editorial-shell .vr-lesson-top h1 { color: var(--vr-ivory); }
+.vr-hero h2 { max-inline-size: 24ch; }
+.vr-kicker { color: var(--vr-mist); font-size: .82rem; font-weight: 650; margin-block: 0 8px; }
+.vr-hero .vr-hero-description { font-family: var(--vr-interface-font); margin-block: 8px 16px; color: var(--vr-mist); }
+.vr-hero .vr-hero-action,
+.vr-hero a.vr-hero-action { color: var(--vr-navy); background: var(--vr-ivory); min-block-size: 48px; }
+.vr-hero .vr-hero-action:hover { background: var(--vr-mist); color: var(--vr-navy); }
+.vr-hero .vr-hero-action:focus-visible,
+.vr-lesson-top :is(a, button):focus-visible { outline: 2px solid var(--vr-mist); outline-offset: 3px; }
+
+.vr-hero-object {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1.25;
+  max-inline-size: 280px;
+  min-inline-size: 0;
+  margin-inline: auto;
+  inline-size: 100%;
+  pointer-events: none;
+}
+.vr-hero-tile {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inline-size: 42%;
+  aspect-ratio: 1.06;
+  border-radius: 24%;
+  border: 1px solid color-mix(in srgb, var(--vr-mist) 34%, var(--vr-navy));
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 17%), 0 8px 0 color-mix(in srgb, var(--vr-navy) 78%, black), 0 18px 24px rgb(0 0 0 / 24%);
+}
+.vr-hero-tile svg { inline-size: 40%; block-size: auto; stroke-width: 1.35; }
+.vr-hero-tile-back {
+  inset-inline-start: 18%;
+  inset-block-start: 19%;
+  background: repeating-linear-gradient(135deg, transparent 0 4px, rgb(255 255 255 / 4%) 4px 5px), var(--vr-dark-raised);
+  color: var(--vr-mist);
+  transform: rotate(-13deg);
+}
+.vr-hero-tile-front {
+  inset-inline-end: 16%;
+  inset-block-end: 19%;
+  color: var(--vr-ivory);
+  transform: rotate(11deg);
+  background: radial-gradient(circle at 34% 20%, color-mix(in srgb, var(--vr-paper) 17%, transparent), transparent 72%), var(--vr-sage);
+}
+.vr-hero[data-complete] .vr-hero-tile-back { opacity: .75; }
+
+.vr-dashboard-content { display: grid; gap: clamp(18px, 3vw, 32px); align-items: start; }
+.vr-path { display: grid; gap: 12px; padding-block: 0 22px; }
+.vr-chapter { border-block-start: 1px solid var(--vr-border); padding-block-start: 12px; }
+.vr-stations { list-style: none; margin: 0 auto; padding: 14px 0 0; display: grid; gap: 28px; inline-size: min(100%, 790px); }
+.vr-station { display: grid; grid-template-columns: minmax(108px, .32fr) minmax(0, 1fr); align-items: center; gap: clamp(12px, 3vw, 32px); }
+.vr-station:nth-child(3n + 2) { margin-inline-start: clamp(8px, 5vw, 48px); }
+.vr-station:nth-child(3n) { margin-inline-start: clamp(4px, 2vw, 24px); }
+.vr-station-control {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  border: 0;
+  background: none;
+  color: inherit;
+  padding: 4px 4px 14px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.vr-station-note { font-size: .76rem; font-weight: 650; text-align: center; padding: 3px 10px; border-radius: 999px; background: var(--vr-primary); color: var(--vr-on-primary); }
+.vr-node, .vr-studio-mark, .vr-completion-mark {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--vr-sage) 80%, var(--vr-mist)), var(--vr-sage) 60%, color-mix(in srgb, var(--vr-sage) 60%, var(--vr-navy)));
+  color: var(--vr-ivory);
+  border: 1px solid color-mix(in srgb, var(--vr-mist) 45%, var(--vr-sage));
+  box-shadow: inset 0 2px 1px rgb(255 255 255 / 24%), 0 6px 0 color-mix(in srgb, var(--vr-sage) 55%, var(--vr-navy)), 0 12px 24px rgb(0 0 0 / 22%);
+}
+.vr-node { inline-size: clamp(64px, 8vw, 90px); aspect-ratio: 1; transition: filter var(--vr-choice-motion) var(--vr-ease), transform var(--vr-choice-motion) var(--vr-ease); }
+.vr-node svg { inline-size: 34%; block-size: auto; }
+.vr-station-control:hover .vr-node { filter: brightness(1.10); }
+.vr-station-control:active .vr-node { transform: translateY(2px); }
+.vr-station[data-station-state="completed"] .vr-station-note { color: var(--vr-success); background: var(--vr-success-bg); }
+.vr-station-details, .vr-aside-card { display: grid; justify-items: start; gap: 8px; padding: clamp(14px, 2vw, 24px); }
+.vr-station-details { animation: vr-stage-in 180ms var(--vr-ease); }
+.vr-dashboard-aside { display: grid; gap: 14px; }
+.vr-metric { font-variant-numeric: tabular-nums; }
+.vr-dashboard .MuiTypography-body2, .vr-dashboard .MuiTypography-caption { font-family: var(--vr-interface-font); }
+
+.vr-lesson { min-block-size: 100dvh; }
+.vr-lesson-top { border-block-end: 1px solid var(--vr-dark-raised); }
+.vr-lesson-top-inner, .vr-lesson-workspace { max-inline-size: 910px; margin-inline: auto; padding-inline: clamp(14px, 4vw, 36px); }
+.vr-lesson-top-inner { padding-block: 8px 14px; }
+.vr-lesson-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.vr-lesson-nav a.bd-logo, .vr-lesson-nav a.bd-logo span, .vr-lesson-nav a.vr-exit { color: var(--vr-ivory); }
+.vr-lesson-meta { display: flex; gap: 16px; align-items: end; justify-content: space-between; flex-wrap: wrap; }
+.vr-lesson-meter { flex: 0 1 310px; min-inline-size: 125px; font-size: .76rem; color: var(--vr-mist); }
+.vr-lesson-meter label { display: flex; justify-content: space-between; gap: 8px; }
+.vr-lesson-meter progress {
+  appearance: none; display: block; inline-size: 100%; block-size: 5px;
+  margin-block-start: 4px; border: 0; border-radius: 999px; overflow: hidden;
+  background: var(--vr-dark-raised);
+}
+.vr-lesson-meter progress::-webkit-progress-bar { background: var(--vr-dark-raised); }
+.vr-lesson-meter progress::-webkit-progress-value { background: var(--vr-mist); }
+.vr-lesson-meter progress::-moz-progress-bar { background: var(--vr-mist); }
+.vr-lesson-workspace { padding-block: clamp(15px, 3vw, 32px) 48px; }
+.vr-lesson-card { padding: clamp(16px, 4vw, 34px); }
+.vr-activity-heading { display: flex; gap: 12px; align-items: center; margin-block-end: 4px; }
+.vr-stage-icon {
+  display: grid; place-items: center; inline-size: 44px; block-size: 44px; flex: none;
+  border-radius: 12px; color: var(--vr-accent); background: var(--vr-raised);
+}
+[data-stage="s03_first"] .vr-stage-icon, [data-stage="s05_repeat"] .vr-stage-icon, [data-stage="s02_guided"] .vr-stage-icon { color: var(--vr-success); background: var(--vr-success-bg); }
+.vr-lesson-stage { animation: vr-stage-in 180ms var(--vr-ease); }
+.vr-lesson-stage:focus:not(:focus-visible) { outline: none; }
+.bd-app .vr-lesson .MuiButton-contained:not(:disabled) { color: var(--vr-on-primary); }
+.vr-lesson-card form > button[type="submit"], .vr-finish { align-self: flex-start; min-inline-size: 128px; }
+.vr-lesson :is(.vr-prompt, .vr-instruction) { font-family: var(--vr-interface-font); line-height: 1.7; }
+.vr-lesson .vr-prompt { font-size: 1.08rem; font-weight: 650; }
+.vr-objectives { margin: 0; padding-inline-start: 22px; display: grid; gap: 8px; }
+.vr-english { border-inline-start: 3px solid var(--vr-blue); margin: 0; padding: 10px 14px; }
+.vr-question {
+  display: grid; gap: 5px; padding: 16px; border-radius: 12px;
+  background: var(--vr-raised); color: var(--vr-ink);
+}
+.vr-question > p:first-child { margin: 0; color: var(--vr-muted); font-size: .83rem; }
+.vr-question .vr-english { border: 0; padding: 0; font-size: clamp(1.16rem, 2.6vw, 1.52rem); }
+.vr-answers { min-inline-size: 0; border: 0; padding: 0; margin: 0; display: grid; gap: 9px; }
+.vr-answers legend { padding: 0; margin-block-end: 8px; font-weight: 650; }
+.vr-answer {
+  display: flex; align-items: center; gap: 12px; min-block-size: 48px;
+  padding: 10px 13px; border: 1px solid var(--vr-outline); border-radius: 10px;
+  background: var(--vr-surface); cursor: pointer;
+  transition: border-color var(--vr-choice-motion) var(--vr-ease), background-color var(--vr-choice-motion) var(--vr-ease);
+}
+.vr-answer:has(:checked) { border-color: var(--vr-primary); background: var(--vr-raised); }
+.vr-answer[data-result="wrong"] { border-color: var(--vr-error); background: var(--vr-error-bg); color: var(--vr-error); }
+.vr-answer[data-result="right"] { border-color: var(--vr-success); background: var(--vr-success-bg); color: var(--vr-success); }
+.vr-answer:has(:focus-visible) { outline: 2px solid var(--vr-focus); outline-offset: 2px; }
+.vr-answer input { flex: none; inline-size: 18px; block-size: 18px; margin: 0; accent-color: var(--vr-primary); }
+.vr-answer svg { margin-inline-start: auto; }
+.vr-example { display: grid; gap: 8px; }
+.vr-example details, .vr-lesson-secondary { border: 1px solid var(--vr-border); border-radius: 10px; padding: 8px 14px; background: var(--vr-surface); }
+.vr-lesson summary { min-block-size: 34px; cursor: pointer; color: var(--vr-accent); }
+.vr-recording-list { display: grid; gap: 12px; }
+.vr-saved-recording { border: 1px solid var(--vr-border); border-radius: 12px; }
+.vr-saved-recording .vr-audio { border: 0; border-radius: 12px 12px 0 0; }
+.vr-audio { display: grid; gap: 6px; padding: 10px 13px; border: 1px solid var(--vr-border); border-radius: 12px; background: var(--vr-raised); inline-size: 100%; text-align: start; }
+.vr-audio-head, .vr-audio-controls, .vr-audio-error { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+.vr-audio-label { font-weight: 650; font-size: .9rem; }
+.vr-audio-time, .vr-audio-status { font-size: .82rem; color: var(--vr-muted); font-variant-numeric: tabular-nums; }
+.vr-audio-error { color: var(--vr-error); font-size: .87rem; }
+.vr-audio-controls input { flex: 1; min-inline-size: 0; min-block-size: 24px; accent-color: var(--vr-primary); margin: 0; }
+.vr-audio-button {
+  display: grid; place-items: center; flex: none; inline-size: 44px; block-size: 44px;
+  border: 1px solid var(--vr-outline); border-radius: 9px; background: var(--vr-surface); cursor: pointer;
+}
+.bd-app .vr-audio-play { background: var(--vr-primary); color: var(--vr-on-primary); border-color: transparent; }
+.vr-audio-button:disabled { opacity: .48; cursor: default; }
+
+.vr-studio { display: grid; justify-items: center; text-align: center; padding: 18px 14px; }
+.vr-studio .vr-record-action {
+  display: grid; min-block-size: 48px; justify-items: center; gap: 10px; padding: 8px 16px;
+  border: 0; border-radius: 14px; background: transparent; color: var(--vr-ink); font-weight: 650; cursor: pointer;
+}
+.vr-record-action:hover .vr-studio-mark { filter: brightness(1.12); }
+.vr-studio-mark { inline-size: 72px; aspect-ratio: 1; }
+.vr-studio[data-phase="recording"] { border-color: var(--vr-error); }
+.vr-record-live { display: flex; align-items: center; gap: 9px; color: var(--vr-error); }
+.vr-record-live span { inline-size: 9px; aspect-ratio: 1; background: var(--vr-error); border-radius: 50%; }
+.vr-studio .vr-timer { font: 650 clamp(2.35rem, 8vw, 3.5rem)/1.1 var(--vr-interface-font); font-variant-numeric: tabular-nums; }
+.vr-waveform { display: block; inline-size: min(100%, 300px); block-size: 36px; color: var(--vr-accent); }
+.vr-waveform:not([data-waveform]) { background: linear-gradient(var(--vr-border), var(--vr-border)) center / 100% 1px no-repeat; }
+.vr-completion-heading, .vr-completion-summary { display: grid; justify-items: center; text-align: center; gap: 14px; }
+.vr-completion-mark { inline-size: clamp(96px, 15vw, 136px); aspect-ratio: 1; animation: vr-arrive 500ms var(--vr-ease) both; }
+.vr-completion-mark svg { inline-size: 42%; block-size: auto; stroke-width: 1.6; }
+.vr-completion-summary ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; text-align: start; }
+.vr-completion-summary li { display: flex; align-items: center; gap: 10px; }
+.vr-completion-summary li svg { color: var(--vr-success); }
+.vr-lesson-secondary { margin-block-start: 14px; }
+@keyframes vr-arrive { from { opacity: 0; transform: translateY(9px) scale(.88); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes vr-stage-in { from { opacity: .72; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+
+@media (min-width: 768px) {
+  .vr-dashboard-content[data-aside] { grid-template-columns: minmax(0, 1fr) minmax(215px, .38fr); }
+  .vr-recording-list:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .vr-dashboard { gap: 16px; }
+  .vr-hero { display: block; }
+  .vr-hero-copy { position: relative; }
+  .vr-hero h2 { max-inline-size: 16ch; }
+  .vr-hero-object { position: absolute; inset-inline-end: -42px; inset-block-start: -12px; inline-size: 160px; opacity: .23; }
+  .vr-station { grid-template-columns: 84px minmax(0, 1fr); gap: 12px; }
+  .vr-lesson-meta { gap: 6px; }
+  .vr-lesson-meter { flex-basis: 100%; }
+  .vr-lesson-nav .bd-logo { font-size: 23px; }
+  .vr-lesson-card form > button[type="submit"], .vr-finish { align-self: stretch; min-block-size: 48px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vr-node, .vr-answer { transition: none; }
+  .vr-completion-mark, .vr-lesson-stage, .vr-station-details { animation: none; }
+}

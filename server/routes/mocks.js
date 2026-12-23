@@ -13,6 +13,7 @@ import { TYPED_SPEAKING_LABEL, scoreCriteria } from "../avalai.js";
 import { ensureBandTables, lookupBand, scaleRaw } from "../services/band-tables.js";
 import { publicItem } from "../services/content-bank.js";
 import { daysBetween, tehranDay } from "../core/tehran-time.js";
+import { recordCompletion } from "../services/completion.js";
 import { quotaStatus } from "../services/ai-quota.js";
 import { entitlement } from "../services/entitlements.js";
 import { effectiveSubscription } from "../services/billing.js";
@@ -367,19 +368,31 @@ export function mockRoutes(ctx, { score = scoreCriteria } = {}) {
             ? Math.round((scoredParts.reduce((sum, s) => sum + s.band, 0) / scoredParts.length) * 2) / 2
             : null;
       }
-      await db.query(
-        `update mock_section_attempts set status = 'completed', completed_at = $2, raw_score = $3, max_score = $4, band = $5
-         where id = $1`,
-        [section.id, ctx.now(), raw, max, band],
-      );
-      const all = await db.query("select status, band from mock_section_attempts where mock_attempt_id = $1", [attempt.id]);
-      if (all.rows.every((row) => row.status === "completed")) {
-        const overall = overallBand(all.rows.map((row) => (row.band == null ? null : Number(row.band))));
-        await db.query(
-          "update mock_attempts set status = 'completed', completed_at = $2, overall_band = $3 where id = $1",
-          [attempt.id, ctx.now(), overall],
+      await db.transaction(async (tx) => {
+        await tx.query(
+          `update mock_section_attempts set status = 'completed', completed_at = $2, raw_score = $3, max_score = $4, band = $5
+           where id = $1`,
+          [section.id, ctx.now(), raw, max, band],
         );
-      }
+        const all = await tx.query("select status, band from mock_section_attempts where mock_attempt_id = $1", [attempt.id]);
+        if (all.rows.every((row) => row.status === "completed")) {
+          const overall = overallBand(all.rows.map((row) => (row.band == null ? null : Number(row.band))));
+          await tx.query(
+            "update mock_attempts set status = 'completed', completed_at = $2, overall_band = $3 where id = $1",
+            [attempt.id, ctx.now(), overall],
+          );
+        }
+        await recordCompletion(tx, {
+          userId: req.user.id,
+          activityType: "mock_section",
+          sourceId: section.id,
+          scoringFailed: false,
+          hasSubmittedAnswer: true,
+          band,
+          raw,
+          max,
+        }, ctx.now());
+      });
       res.json({
         band,
         raw,

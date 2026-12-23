@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createMigratedDb, insert } from "../../db/test-helpers.js";
+import { createMigratedDb, insert, publishedItem } from "../../db/test-helpers.js";
 import {
   completedMockSection, completedPlacementSkill, completedPractice, newLearner,
 } from "../test-support/activity-fixtures.js";
@@ -91,14 +91,66 @@ describe("recordActivity", () => {
     expect(await recordActivity(db, user.id, at("2026-11-10T10:00:00Z"))).toMatchObject({ current: 3, best: 3 });
   });
 
-  it("ignores unfinished attempts and other users' activity", async () => {
+  it("ignores an in-progress attempt and other users' activity", async () => {
     const user = await newLearner(db);
     const other = await newLearner(db);
     await insert(db, "practice_attempts", { user_id: user.id, kind: "mock_scoring", skill: "writing", started_at: at(TUE_NOON) });
     await completedPractice(db, other.id, at(TUE_NOON));
-    expect(await recordActivity(db, user.id, at(TUE_NOON))).toMatchObject({ current: 1, best: 1 });
-    // Only the day being recorded counts for `user`; `other`'s streak is untouched.
+    expect(await recordActivity(db, user.id, at(TUE_NOON))).toMatchObject({
+      current: 0, best: 0, activeToday: false, lastActiveDay: null,
+    });
     expect(await cacheRow(other.id)).toBeUndefined();
+  });
+
+  it("does not create a phantom day when no completion row exists", async () => {
+    const user = await newLearner(db);
+    expect(await recordActivity(db, user.id, at(TUE_NOON))).toMatchObject({
+      current: 0, best: 0, activeToday: false, lastActiveDay: null,
+    });
+    expect(await cacheRow(user.id)).toMatchObject({ current: 0, best: 0, day: null });
+  });
+
+  it("counts scoring_failed only when an answer value is non-blank", async () => {
+    const blankUser = await newLearner(db);
+    const blankItem = await publishedItem(db, { skill: "writing" });
+    const blank = await insert(db, "practice_attempts", {
+      user_id: blankUser.id, kind: "mock_scoring", skill: "writing", status: "scoring_failed",
+      started_at: at(TUE_NOON), completed_at: at(TUE_NOON),
+    });
+    await insert(db, "practice_answers", {
+      attempt_id: blank.id, item_id: blankItem.id, answer: JSON.stringify({ value: "   " }),
+    });
+    expect(await recordActivity(db, blankUser.id, at(TUE_NOON))).toMatchObject({ current: 0, activeToday: false });
+
+    const answered = await newLearner(db);
+    const item = await publishedItem(db, { skill: "writing" });
+    const failed = await insert(db, "practice_attempts", {
+      user_id: answered.id, kind: "mock_scoring", skill: "writing", status: "scoring_failed",
+      started_at: at(TUE_NOON), completed_at: at(TUE_NOON),
+    });
+    await insert(db, "practice_answers", {
+      attempt_id: failed.id, item_id: item.id, answer: JSON.stringify({ value: "A finished paragraph." }),
+    });
+    expect(await recordActivity(db, answered.id, at(TUE_NOON))).toMatchObject({
+      current: 1, best: 1, activeToday: true, lastActiveDay: "2026-11-10",
+    });
+  });
+
+  it("keeps a repeated lesson completion on the same Tehran day", async () => {
+    const user = await newLearner(db);
+    const node = (await db.query("select id from path_nodes where chapter_key = 'c1' and kind = 'lesson'")).rows[0];
+    await db.query(
+      "insert into lesson_runs (user_id, node_id, stage, completed_at) values ($1, $2, 'review', $3)",
+      [user.id, node.id, at(TUE_NOON)],
+    );
+    await recordActivity(db, user.id, at(TUE_NOON));
+    await db.query(
+      "update lesson_runs set completed_at = completed_at where user_id = $1 and node_id = $2",
+      [user.id, node.id],
+    );
+    expect(await recordActivity(db, user.id, at(TUE_NOON))).toMatchObject({ current: 1, best: 1, lastActiveDay: "2026-11-10" });
+    const runs = await db.query("select count(*)::int as n from lesson_runs where user_id = $1", [user.id]);
+    expect(runs.rows[0].n).toBe(1);
   });
 
   it("never lowers a best that was reached before (cache is monotonic)", async () => {
@@ -119,8 +171,8 @@ describe("recordActivity", () => {
       return recordActivity(db, user.id, at("2026-11-11T10:00:00Z"));
     };
 
-    it("off (default): rest days break the run", async () => {
-      expect(await record(false)).toMatchObject({ current: 1, best: 1 });
+    it("off (default): non-study days are real misses, so one is forgiven and the second drops Saturday", async () => {
+      expect(await record(false)).toMatchObject({ current: 2, best: 2 });
     });
 
     it("on: rest days neither count nor break it", async () => {
@@ -133,7 +185,7 @@ describe("recordActivity", () => {
       const user = await newLearner(db, { studyDays: [0, 2, 4] });
       await completedPractice(db, user.id, at("2026-11-07T10:00:00Z"));
       await completedPractice(db, user.id, at("2026-11-09T10:00:00Z"));
-      expect(await recordActivity(db, user.id, at("2026-11-09T10:00:00Z"))).toMatchObject({ current: 1 });
+      expect(await recordActivity(db, user.id, at("2026-11-09T10:00:00Z"))).toMatchObject({ current: 2, best: 2 });
     });
   });
 });
@@ -173,25 +225,27 @@ describe("getStreak", () => {
     expect(await getStreak(db, user.id, at(TUE_NOON))).toEqual({ current: 0, best: 0, activeToday: false });
   });
 
-  it("reads the cache: active today / alive since yesterday", async () => {
+  it("recomputes from completions: active today, and still alive while today is empty", async () => {
     const today = await newLearner(db);
-    await seed(today.id, "2026-11-10");
-    expect(await getStreak(db, today.id, at(TUE_NOON))).toEqual({ current: 4, best: 6, activeToday: true });
+    await completedPractice(db, today.id, at("2026-11-09T10:00:00Z"));
+    await completedPractice(db, today.id, at(TUE_NOON));
+    expect(await getStreak(db, today.id, at(TUE_NOON))).toEqual({ current: 2, best: 2, activeToday: true });
     const yesterday = await newLearner(db);
-    await seed(yesterday.id, "2026-11-09");
-    expect(await getStreak(db, yesterday.id, at(TUE_NOON))).toEqual({ current: 4, best: 6, activeToday: false });
+    await completedPractice(db, yesterday.id, at("2026-11-09T10:00:00Z"));
+    expect(await getStreak(db, yesterday.id, at(TUE_NOON))).toEqual({ current: 1, best: 1, activeToday: false });
   });
 
-  it("a stale cache from before yesterday shows 0, not a phantom streak", async () => {
+  it("does not display a cached current that has no completion row, and keeps best", async () => {
     const user = await newLearner(db);
     await seed(user.id, "2026-11-08");
     expect(await getStreak(db, user.id, at(TUE_NOON))).toEqual({ current: 0, best: 6, activeToday: false });
   });
 
-  it("uses the Tehran day: 20:31Z of Nov 9 is already Nov 10 locally", async () => {
+  it("uses the Tehran day: one missed local day is forgiven, the next empty day breaks", async () => {
     const user = await newLearner(db);
-    await seed(user.id, "2026-11-08");
-    expect((await getStreak(db, user.id, at("2026-11-09T20:29:00Z"))).current).toBe(4); // still Nov 9: yesterday = Nov 8
-    expect((await getStreak(db, user.id, at("2026-11-09T20:31:00Z"))).current).toBe(0); // Nov 10: Nov 9 was missed
+    await completedPractice(db, user.id, at("2026-11-08T10:00:00Z"));
+    expect(await getStreak(db, user.id, at("2026-11-09T20:29:00Z"))).toMatchObject({ current: 1, activeToday: false });
+    expect(await getStreak(db, user.id, at("2026-11-09T20:31:00Z"))).toMatchObject({ current: 1, best: 1, activeToday: false });
+    expect(await getStreak(db, user.id, at("2026-11-10T20:31:00Z"))).toMatchObject({ current: 0, best: 1, activeToday: false });
   });
 });

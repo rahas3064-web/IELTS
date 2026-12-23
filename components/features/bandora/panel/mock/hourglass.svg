@@ -1,0 +1,19 @@
+<svg viewBox="0 0 210 180" xmlns="http://www.w3.org/2000/svg" fill="none">
+  <defs>
+    <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#526C87"/><stop offset=".4" stop-color="#2A3344"/><stop offset="1" stop-color="#141B26"/></linearGradient>
+    <linearGradient id="glass"><stop stop-color="#758DA6" stop-opacity=".75"/><stop offset=".26" stop-color="#FBF8F3" stop-opacity=".85"/><stop offset=".72" stop-color="#D4C8B8" stop-opacity=".3"/><stop offset="1" stop-color="#526C87" stop-opacity=".7"/></linearGradient>
+    <linearGradient id="sand"><stop stop-color="#887F71"/><stop offset=".55" stop-color="#F4EFE6"/><stop offset="1" stop-color="#B7AA98"/></linearGradient>
+    <filter id="soft" x="-60%" y="-200%" width="220%" height="500%"><feGaussianBlur stdDeviation="4"/></filter>
+  </defs>
+  <ellipse cx="104" cy="158" rx="76" ry="7" filter="url(#soft)" fill="#141B26" opacity=".3"/>
+  <rect x="44" y="136" width="125" height="19" rx="8" fill="url(#wood)"/>
+  <ellipse cx="106" cy="138" rx="62" ry="9" fill="#526C87"/>
+  <g stroke="url(#sand)" stroke-width="8"><path d="M56 34h1v105M155 34h1v105"/></g>
+  <path d="M68 35Q68 69 98 82Q105 86 98 91Q68 104 68 136Q105 144 142 136Q142 104 112 91Q105 86 112 82Q142 69 142 35Z" fill="url(#glass)" stroke="#B7AA98"/>
+  <path d="M75 54Q102 61 135 54Q128 73 105 84Q82 72 75 54M73 135Q92 126 105 116Q120 129 137 135Q106 140 73 135" fill="url(#sand)"/>
+  <path d="M105 82v37" stroke="#D4C8B8" stroke-width="2"/>
+  <path d="M77 42Q79 63 94 72M78 127Q80 108 94 102" stroke="#FBF8F3" stroke-width="3" stroke-linecap="round"/>
+  <rect x="44" y="18" width="124" height="21" rx="8" fill="url(#wood)"/>
+  <ellipse cx="106" cy="20" rx="61" ry="8" fill="#354153"/>
+  <path d="M48 30Q104 40 164 30" stroke="#D4C8B8"/>
+</svg>

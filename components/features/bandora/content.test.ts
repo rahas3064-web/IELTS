@@ -56,7 +56,7 @@ describe("bandora landing content", () => {
     ]);
     expect(TASKS[0]?.td).toBe("line-through");
     expect(TASKS[2]?.td).toBe("none");
-    expect(TASKS[0]?.fg).toBe("#6B6757");
+    expect(TASKS[0]?.fg).toBe("var(--landing-muted)");
     expect(TASKS[2]?.ic).toBe("transparent");
     expect(FAQ).toHaveLength(7);
     expect(FAQ[0]?.q.startsWith("از کجا بدونم")).toBe(true);
@@ -73,16 +73,16 @@ describe("bandora landing content", () => {
 
   it("switches only the toggle colors", () => {
     expect(langColors("FA")).toEqual({
-      faBg: "#1F2E54",
-      faFg: "#F6F1E7",
+      faBg: "var(--landing-primary)",
+      faFg: "var(--landing-on-primary)",
       enBg: "transparent",
-      enFg: "#1A2238",
+      enFg: "var(--landing-ink)",
     });
     expect(langColors("EN")).toEqual({
       faBg: "transparent",
-      faFg: "#1A2238",
-      enBg: "#1F2E54",
-      enFg: "#F6F1E7",
+      faFg: "var(--landing-ink)",
+      enBg: "var(--landing-primary)",
+      enFg: "var(--landing-on-primary)",
     });
     expect(FEATURES[0]?.title).toBe("از سطح فعلیت شروع کن.");
   });
@@ -92,29 +92,29 @@ describe("bandora landing content", () => {
     const mobile = trustViews(true);
     expect(desktop.map((item) => [item.bt, item.bs])).toEqual([
       ["0", "0"],
-      ["0", "1px solid #D9CFBB"],
-      ["0", "1px solid #D9CFBB"],
+      ["0", "1px solid var(--landing-border)"],
+      ["0", "1px solid var(--landing-border)"],
     ]);
     expect(mobile.map((item) => [item.bt, item.bs])).toEqual([
       ["0", "0"],
-      ["1px solid #D9CFBB", "0"],
-      ["1px solid #D9CFBB", "0"],
+      ["1px solid var(--landing-border)", "0"],
+      ["1px solid var(--landing-border)", "0"],
     ]);
     expect(TRUST[2]?.title).toBe("بازخورد بگیر");
   });
 
   it("activates only the first step before the timeline exists", () => {
     const steps = stepViews(null);
-    expect(steps.map((step) => step.bg)).toEqual(["#B08D4A", "#F6F1E7", "#F6F1E7", "#F6F1E7", "#F6F1E7"]);
-    expect(steps.map((step) => step.fg)).toEqual(["#1A2238", "#7A5C1E", "#7A5C1E", "#7A5C1E", "#7A5C1E"]);
+    expect(steps.map((step) => step.bg)).toEqual(["var(--landing-primary)", "var(--landing-bg)", "var(--landing-bg)", "var(--landing-bg)", "var(--landing-bg)"]);
+    expect(steps.map((step) => step.fg)).toEqual(["var(--landing-on-primary)", "var(--landing-primary)", "var(--landing-primary)", "var(--landing-primary)", "var(--landing-primary)"]);
     expect(steps.map((step) => step.sc)).toEqual(["scale(1)", "scale(.88)", "scale(.88)", "scale(.88)", "scale(.88)"]);
-    expect(steps.map((step) => step.op)).toEqual([1, 0.5, 0.5, 0.5, 0.5]);
+    expect(steps.map((step) => step.op)).toEqual([1, 0.9, 0.9, 0.9, 0.9]);
     expect(steps.map((step) => step.n)).toEqual(["۱", "۲", "۳", "۴", "۵"]);
     expect(steps[0]?.fill).toBe("0.0%");
     expect(steps[3]?.pb).toBe("44px");
     expect(steps[4]?.pb).toBe("0");
     expect(steps[4]?.line).toBe("transparent");
-    expect(steps[0]?.line).toBe("#E1D8C2");
+    expect(steps[0]?.line).toBe("var(--landing-border)");
     expect(STEPS[4]?.en).toBe("Get Feedback & Track Progress");
   });
 
@@ -132,7 +132,7 @@ describe("bandora landing content", () => {
     const tl = timelineFromCenters(centers, 250);
     expect(tl.fill[1]).toBeCloseTo(0.25);
     expect(stepViews(tl)[1]?.fill).toBe("25.0%");
-    expect(stepViews(tl)[1]?.bg).toBe("#B08D4A");
+    expect(stepViews(tl)[1]?.bg).toBe("var(--landing-primary)");
     expect(timelineKey(tl)).toBe(timelineKey({ fill: [...tl.fill], active: [...tl.active] }));
     expect(timelineKey(tl)).not.toBe(timelineKey(timelineFromCenters(centers, 100)));
   });

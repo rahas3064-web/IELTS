@@ -19,7 +19,8 @@ export function Header() {
   return (
     <header className="bd-header">
       <div className="bd-header__title">
-        <h1 className="bd-header__h1">{home ? t("home.title", { name: me?.user.firstName ?? "" }) : t(pageTitleKey(pathname))}</h1>
+        <h1 className="bd-header__h1">{t(pageTitleKey(pathname))}</h1>
+        {home && me?.user.firstName ? <p className="bd-header__greeting">{t("home.title", { name: me.user.firstName })}</p> : null}
         {!home && data ? <ExamCountdown countdown={data.examCountdown} /> : null}
       </div>
       <div className="bd-header__tools">

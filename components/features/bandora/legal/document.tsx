@@ -4,7 +4,7 @@ import { LEGAL_VERSION } from "@/lib/legal-version.js";
 import { useT } from "@/src/i18n";
 
 export { LEGAL_VERSION };
-export const LEGAL_EMAIL = "rahas3064@gmail.com";
+export const LEGAL_EMAIL = "support@bandoraacademy.ir";
 
 /** One public legal page. The version and date sit above the text. */
 export function LegalDocument({ titleKey, children }: { titleKey: string; children: ReactNode }) {

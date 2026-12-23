@@ -46,7 +46,7 @@ describe("legal pages", () => {
     expect(privacy).toHaveTextContent("شرکت‌های دیگر");
     expect(privacy).toHaveTextContent("۹۰");
     expect(privacy).toHaveTextContent("حذف");
-    expect(privacy).toHaveTextContent("rahas3064@gmail.com");
+    expect(privacy).toHaveTextContent("support@bandoraacademy.ir");
     privacyView.unmount();
 
     draw(<RefundPage />, "fa");
@@ -55,7 +55,7 @@ describe("legal pages", () => {
     expect(refund).toHaveTextContent("نمره‌دهی هوش مصنوعی");
     expect(refund).toHaveTextContent("آزمون آزمایشی");
     expect(refund).not.toHaveTextContent("پشتیبانی");
-    expect(refund).toHaveTextContent("rahas3064@gmail.com");
+    expect(refund).toHaveTextContent("support@bandoraacademy.ir");
   });
 
   it("renders the short English text left to right", () => {

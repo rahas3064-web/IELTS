@@ -1,0 +1,12 @@
+
+.rd-result.rd-result { max-width: 860px; gap: 16px; }
+.rd-result .rd-result-summary, .rd-result .rd-result-actions, .rd-result .rd-result-evidence { display: grid; gap: 12px; box-shadow: none; }
+.rd-result .rd-result-summary h2 { font-family: var(--bd-font-display); font-size: clamp(22px, 3vw, 30px); line-height: 1.5; margin: 0; color: var(--bd-navy); }
+.rd-result .rd-result-summary p, .rd-result .rd-result-actions p { margin: 0; line-height: 1.8; }
+.rd-result .rd-result-target { font-weight: 600; }
+.rd-result .bd-result__badge { justify-self: start; }
+.rd-result .bd-result__skills li { box-shadow: none; gap: 8px; }
+.rd-result .rd-result-actions .bd-btn { min-height: 48px; }
+.rd-placement-speaking .rd-speech-notice { padding: 14px; border: 1px solid var(--bd-border); border-radius: 12px; line-height: 1.8; }
+.rd-placement-speaking .rd-mic { min-height: 48px; display: flex; justify-content: center; gap: 8px; align-items: center; }
+.rd-placement-speaking audio { width: 100%; }

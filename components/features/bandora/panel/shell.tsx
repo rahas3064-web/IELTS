@@ -12,12 +12,16 @@ import { Sidebar } from "@/components/features/bandora/panel/shell/sidebar";
 import { LegalLinks } from "@/components/features/bandora/legal/document";
 import { PhoneVerifyGate } from "@/components/features/bandora/panel/auth/phone-verify-gate";
 
+import "./visual-recovery.css";
+import "./floating-shell.css";
+
 function Frame() {
-  const { t } = useT();
+  const { t, locale } = useT();
   const { me } = useAuth();
   const { pathname } = useLocation();
   const [more, setMore] = useState(false);
   const title = t(pageTitleKey(pathname));
+  const lesson = pathname.startsWith("/app/lesson-executions/");
 
   useEffect(() => {
     const previous = document.title;
@@ -31,21 +35,23 @@ function Frame() {
   useEffect(() => setMore(false), [pathname]);
 
   return (
-    <div className="bd-shell">
+    <div className="bd-shell bd-editorial-shell" data-lesson={lesson || undefined} data-shell-layout={lesson ? undefined : "floating"} data-editorial data-editorial-locale={locale}>
       <a className="bd-skip" href="#content">{t("nav.skip")}</a>
-      <Header />
       <div className="bd-shell__body">
-        <Sidebar />
-        <main id="content" className="bd-main" tabIndex={-1}>
-          <PhoneVerifyGate>
-            <Outlet />
-          </PhoneVerifyGate>
-          <LegalLinks />
-        </main>
+        {!lesson && <Sidebar />}
+        <div className="bd-workspace">
+          {!lesson && <Header />}
+          <main id="content" className="bd-main" tabIndex={-1}>
+            <PhoneVerifyGate>
+              <Outlet />
+            </PhoneVerifyGate>
+            {!lesson && <LegalLinks />}
+          </main>
+        </div>
       </div>
       {me && me.user.hasPassword === false ? <SetPasswordDialog /> : null}
-      <BottomNav onMore={() => setMore(true)} />
-      <MoreSheet open={more} onClose={() => setMore(false)} />
+      {!lesson && <BottomNav onMore={() => setMore(true)} />}
+      {!lesson && <MoreSheet open={more} onClose={() => setMore(false)} />}
     </div>
   );
 }

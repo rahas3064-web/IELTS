@@ -1,0 +1,215 @@
+.vr-practice {
+  container: practice / inline-size;
+  max-inline-size: 1040px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  color: var(--vr-ink);
+  font-family: var(--vr-interface-font);
+}
+.vr-practice :is(h2,h3,h4) { color: var(--vr-ink); overflow-wrap: anywhere; }
+.vr-practice .MuiButton-root, .vr-practice .MuiTypography-root:is(p) { font-family: var(--vr-interface-font); }
+.vr-practice .MuiButton-contained:not(.Mui-disabled) { color: var(--vr-on-primary); background: var(--vr-primary); }
+.vr-practice .MuiButton-contained:not(.Mui-disabled):hover { background: color-mix(in srgb, var(--vr-primary) 88%, var(--vr-ink)); }
+.vr-practice-heading {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 16px;
+  min-height: 148px;
+  display: grid;
+  align-content: center;
+  padding: 18px 28px;
+  padding-inline-end: 42%;
+  background: linear-gradient(115deg, var(--vr-raised), var(--vr-bg) 55%, var(--vr-surface));
+}
+.vr-practice-heading::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("./practice-desk.svg") left bottom / auto 100% no-repeat;
+  mask-image: linear-gradient(to right, black 27%, transparent 46%);
+}
+
+.vr-practice-heading:dir(ltr)::before {
+  background-image: url("./practice-desk.svg?no-inline#ltr");
+  transform:scaleX(-1);
+}
+.vr-practice-heading h2 {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: clamp(26px, 4cqi, 38px);
+}
+.vr-practice-heading svg { color: var(--vr-primary); width: .9em; height: .9em; flex: none; }
+.vr-practice-heading p { margin-block-start: 4px; color: var(--vr-muted); }
+.vr-practice-picker { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
+.vr-practice-skills { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; }
+.vr-practice-skill {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  padding: 16px 8px;
+  cursor: pointer;
+  background-color: var(--vr-surface);
+  background-image: linear-gradient(145deg,transparent 30%,color-mix(in srgb,var(--vr-raised) 55%,transparent));
+  color: var(--vr-ink);
+  border: 1px solid color-mix(in srgb,var(--vr-border) 52%,var(--vr-surface));
+  box-shadow: inset 0 1px 0 color-mix(in srgb,var(--vr-paper) 30%,transparent), 0 5px 12px rgb(0 0 0 / 8%);
+  border-radius: 12px;
+  animation: practice-enter 300ms var(--vr-ease);
+  transition: background-color 260ms var(--vr-ease), color 260ms var(--vr-ease),
+    border-color 260ms var(--vr-ease), box-shadow 160ms var(--vr-ease), transform 110ms var(--vr-ease);
+}
+.vr-practice-skill[data-selected=true] {
+  background-color: var(--vr-navy);
+  background-image: radial-gradient(ellipse at 42% 0%,color-mix(in srgb,var(--vr-blue) 30%,transparent),transparent 80%);
+  color: var(--vr-ivory);
+  border-color: var(--vr-mist);
+  box-shadow: inset 0 0 0 1px var(--vr-mist), 0 6px 16px rgb(0 0 0 / 10%);
+}
+.vr-practice-skill:has(input:focus-visible) { outline: 2px solid var(--vr-focus); outline-offset: 3px; }
+.vr-practice-check {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 12px;
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  color: var(--vr-navy);
+}
+.vr-practice-check:not(:empty) { background: var(--vr-ivory); }
+.vr-practice-art {
+  --material: var(--vr-sage);
+  --shade: color-mix(in srgb,var(--material) 42%,var(--vr-navy));
+  width: min(100%,144px);
+  height: 104px;
+  transition: transform 160ms var(--vr-ease);
+}
+.vr-practice-art[data-skill=listening] { --material: var(--vr-blue); }
+.vr-practice-art[data-skill=reading] { --material: var(--vr-navy); }
+.vr-practice-art-light { stop-color: color-mix(in srgb,var(--material) 48%,var(--vr-paper)); }
+.vr-practice-art-mid { stop-color: var(--material); }
+.vr-practice-art-deep { stop-color: var(--shade); }
+.vr-practice-art-deep-fill { fill: var(--shade); }
+.vr-practice-art-shadow { fill: rgb(0 0 0 / 17%); filter: blur(3px); }
+.vr-practice-art-paper {
+  fill: var(--vr-ivory);
+  stroke: color-mix(in srgb,var(--vr-blue) 52%,var(--vr-ivory));
+  stroke-width: .8;
+}
+.vr-practice-art[data-skill=writing] .vr-practice-art-paper {
+  fill: color-mix(in srgb,var(--vr-ivory) 90%,var(--vr-sage));
+}
+.vr-practice-art-paper-edge { fill: color-mix(in srgb,var(--vr-ivory) 70%,var(--vr-blue)); }
+.vr-practice-art[data-skill=writing] .vr-practice-art-paper-edge { fill: color-mix(in srgb,var(--vr-ivory) 80%,var(--vr-sage)); }
+.vr-practice-art-lines { stroke: var(--vr-blue); }
+.vr-practice-art-edge { stroke: color-mix(in srgb,var(--material) 60%,var(--vr-ivory)); }
+.vr-practice-art-glint { stroke: var(--vr-paper); opacity: .76; }
+.vr-practice-skill-label { display: grid; text-align: center; gap: 2px; }
+.vr-practice-skill-fa { font: 500 15px/1.6 Estedad,sans-serif; }
+.vr-practice-skill-en { font: 600 21px/1.45 "Playfair Display",serif; }
+
+.vr-practice-count { color: var(--vr-muted); font-size: 14px; line-height: 1.65; min-height: 23px; }
+.vr-practice-skill[data-selected=true] .vr-practice-count { color: var(--vr-mist); }
+@media (hover:hover) {
+  .vr-practice-skill:hover { border-color: var(--vr-focus); box-shadow: 0 5px 16px rgb(0 0 0 / 14%); }
+  .vr-practice-skill:hover .vr-practice-art { transform: translateY(-3px); }
+}
+.vr-practice-skill:active { transform: scale(.987); }
+.vr-practice-library, .vr-practice-collection, .vr-practice-skeleton { display: grid; gap: 12px; }
+.vr-practice-library-heading, .vr-practice-library-title, .vr-practice-meta,
+.vr-practice-meta span, .vr-practice-lock, .vr-practice-empty { display: flex; align-items: center; gap: 8px; }
+.vr-practice-library-heading { justify-content: space-between; flex-wrap: wrap; min-height: 44px; }
+.vr-practice-library-heading .MuiButton-root { color: var(--vr-accent); min-height: 44px; }
+.vr-practice-library-title > svg { color: var(--vr-primary); }
+.vr-practice-collection, .vr-practice-empty { animation: practice-enter 260ms var(--vr-ease); }
+.vr-practice .vr-practice-set, .vr-practice .vr-practice-empty, .vr-practice .vr-practice-attempt-paper {
+  border: 1px solid var(--vr-border);
+  background: var(--vr-surface);
+  color: var(--vr-ink);
+  padding: 16px 20px;
+  border-radius: 12px;
+}
+.vr-practice-collection {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,310px),1fr));
+  align-items: stretch;
+}
+
+.vr-practice-set {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr);
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  gap: 16px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 6%);
+}
+.vr-practice-set > :is(.MuiButton-root,.vr-practice-lock) {
+  grid-column: 1 / -1;
+  justify-self: end;
+  min-height: 44px;
+}
+.vr-practice .vr-practice-set .MuiButton-root { border-radius: 10px; }
+.vr-practice .vr-practice-set[data-locked=true] { background:var(--ods-panel); box-shadow:none; border-color:var(--ods-line); }
+.vr-practice-set[data-locked=false] .vr-practice-set-glyph { background:var(--vr-success-bg); color:var(--vr-success); }
+.vr-practice-set-body h4 { line-height: 1.65; }
+.vr-practice-set-glyph { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--vr-raised); }
+.vr-practice-meta, .vr-practice-lock, .vr-practice .vr-practice-entitlement { color: var(--vr-muted); font-size: 14px; }
+.vr-practice-meta { margin-block-start: 4px; flex-wrap: wrap; gap: 4px 16px; }
+.vr-practice-meta span { gap: 5px; }
+.vr-practice-lock { font-weight: 500; }
+.vr-practice-empty { justify-content: center; min-height: 120px; }
+.vr-practice-empty svg { flex: none; }
+.vr-practice-back { justify-self: start; }
+.vr-practice-attempt-paper { display: grid; gap: 20px; justify-items: start; }
+.vr-practice-question { width: 100%; }
+.vr-practice-question .bd-input { color: var(--vr-ink); background: var(--vr-surface); border-color: var(--vr-outline); min-height: 44px; }
+.vr-practice-question .bd-input:focus-visible { outline: 2px solid var(--vr-focus); outline-offset: 2px; }
+@keyframes practice-enter { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+@container practice (max-width: 900px) {
+  .vr-practice-heading { min-height: 124px; padding-inline-start: 18px; }
+  .vr-practice-heading::before { background-size: 55% auto; }
+}
+@container practice (max-width: 739px) {
+  .vr-practice-skills { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+  .vr-practice-skill { padding: 10px 4px; }
+  .vr-practice-art { height: 66px; }
+  .vr-practice-check { inset-block-start: 7px; inset-inline-end: 7px; width: 20px; height: 20px; }
+  .vr-practice-skill-fa { font-size: 14px; }
+  .vr-practice-skill-en { font-size: 18px; }
+}
+@container practice (max-width: 520px) {
+  .vr-practice-heading { min-height: 100px; padding: 12px; padding-inline-end: 33%; }
+  .vr-practice-heading::before { background-size: 56% auto; mask-image: linear-gradient(to right,black 29%,transparent 36%); }
+  .vr-practice-heading p { font-size: 14px; }
+  .vr-practice-heading:dir(ltr) h2 { font-size: 22px; gap: 6px; }
+  .vr-practice .vr-practice-set { grid-template-columns: minmax(0,1fr) auto; grid-template-rows: auto; padding: 12px; gap: 8px; }
+  .vr-practice-set > :is(.MuiButton-root,.vr-practice-lock) { grid-column: auto; }
+  .vr-practice-set .vr-practice-set-glyph { display: none; }
+  .vr-practice-library-title > svg { display: none; }
+  .vr-practice-library-title h3 { font-size: 20px; }
+  .vr-practice-set-body h4 { font-size: 16px; }
+  .vr-practice-meta { gap: 4px 8px; }
+  .vr-practice-lock, .vr-practice-count { font-size: 13px; }
+}
+@container practice (max-width: 300px) {
+  .vr-practice-heading { padding-inline-end: 12px; }
+  .vr-practice-heading::before { display: none; }
+  .vr-practice-skills, .vr-practice .vr-practice-set { grid-template-columns: minmax(0,1fr); }
+  .vr-practice-set > .MuiButton-root { justify-self: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bd-app .vr-practice *, .bd-app .vr-practice *::after, .bd-app .vr-practice *::before { animation: none !important; transition: none !important; }
+  .vr-practice .vr-practice-skill, .vr-practice .vr-practice-art { transform: none !important; }
+}
+html[data-motion="reduce"] .vr-practice * {
+  animation: none !important;
+  transition: none !important;
+
+}

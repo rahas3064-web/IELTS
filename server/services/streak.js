@@ -1,19 +1,20 @@
-// Streak service (spec S2). A Tehran calendar day counts when the learner finished
-// at least one practice attempt, placement skill or mock section that day. The
-// streak is the run of counted days ending today (or yesterday while today is still
-// empty). `user_streaks` is only a cache: it is always recomputable from the attempts.
+// Streak service. A Tehran calendar day counts when a persisted completion exists:
+// a finished lesson, placement skill, or mock section, or a practice attempt whose
+// completion is not a blank scoring failure. `user_streaks` is a cache of that set.
+//
+// One inactive day inside any rolling seven Tehran days is forgiven and adds nothing
+// to `current`. A second inactive day one to six days away breaks the suffix. Today
+// with no completion is pending, not inactive. `best` is the longest such suffix and
+// the stored value never decreases.
 //
 // Rest-day exemption (system_settings 'streak_skip_rest_days', default false): days
-// whose weekday (0 = Saturday) is not one of the learner's study days neither count
-// nor break the run. Rulings: activity done on such a rest day is not counted either
-// (the days are transparent, as specified), and `activeToday` means "today is a
-// counted day", so it is false on a rest day.
-import { addDays, tehranDay, weekdayIndex } from "../core/tehran-time.js";
+// whose weekday (0 = Saturday) is not one of the learner's study days are transparent.
+// They neither count, nor break the run, nor use the grace allowance. Activity on a
+// rest day is not counted either. `activeToday` means today is a counted day.
+import { addDays, daysBetween, tehranDay, weekdayIndex } from "../core/tehran-time.js";
 
 /** @typedef {{skipRestDays?: boolean, studyDays?: ReadonlyArray<number>}} StreakOptions */
 /** @typedef {{current: number, best: number, activeToday: boolean}} Streak */
-
-const ZERO = Object.freeze({ current: 0, best: 0, activeToday: false });
 
 /** Today's lesson goal is always out of 3, never above 3 and never negative. */
 export function dailyGoal(done) {
@@ -25,17 +26,6 @@ export function dailyGoal(done) {
 /** @param {string} day @param {StreakOptions} opts */
 const isRestDay = (day, { skipRestDays = false, studyDays = [] }) =>
   skipRestDays && !studyDays.includes(weekdayIndex(day));
-
-/**
- * True when every day strictly between `earlier` and `later` is an exempt rest day
- * (so the two counted days belong to the same run).
- */
-function connects(earlier, later, opts) {
-  for (let d = addDays(earlier, 1); d < later; d = addDays(d, 1)) {
-    if (!isRestDay(d, opts)) return false;
-  }
-  return true;
-}
 
 /**
  * Distinct, sorted, valid days that count toward the streak (not after today, not exempt).
@@ -51,27 +41,39 @@ export function countedDays(days, today, opts) {
   return [...new Set(valid)].filter((day) => day <= today && !isRestDay(day, opts)).sort();
 }
 
-function longestRun(counted, opts) {
-  let best = 0;
-  let run = 0;
-  counted.forEach((day, index) => {
-    run = index > 0 && connects(counted[index - 1], day, opts) ? run + 1 : 1;
-    best = Math.max(best, run);
-  });
-  return best;
+/** Two inactive days share a rolling seven-day window when they are 1 to 6 days apart. */
+function missesConflict(earlier, later) {
+  const apart = daysBetween(earlier, later);
+  return apart >= 1 && apart <= 6;
 }
 
+/**
+ * Active days in the suffix ending at `today`. An empty today is pending.
+ * One inactive day is kept and adds 0; a second inactive day inside its window stops the walk.
+ * @param {string[]} counted sorted Tehran days
+ */
 function currentRun(counted, today, opts) {
   if (counted.length === 0) return 0;
   const counts = new Set(counted);
   const earliest = counted[0];
+  if (today < earliest) return 0;
   let run = 0;
+  const misses = [];
   for (let cursor = today; cursor >= earliest; cursor = addDays(cursor, -1)) {
     if (isRestDay(cursor, opts)) continue;
-    if (counts.has(cursor)) run += 1;
-    else if (cursor !== today) break; // today may still be empty; any other gap ends the run
+    if (counts.has(cursor)) {
+      run += 1;
+      continue;
+    }
+    if (cursor === today) continue;
+    if (misses.some((miss) => missesConflict(cursor, miss))) break;
+    misses.push(cursor);
   }
   return run;
+}
+
+function longestRun(counted, opts) {
+  return counted.reduce((best, day) => Math.max(best, currentRun(counted, day, opts)), 0);
 }
 
 /**
@@ -91,46 +93,61 @@ export function computeStreak(days, today, { skipRestDays = false, studyDays = [
   };
 }
 
-/**
- * Turn a cached user_streaks row into what should be shown today: a cache last
- * touched before yesterday (a missed day) no longer counts as a running streak.
- * @param {{current: number, best: number, lastActiveDay: string|null}|null} cache
- * @param {string} today
- * @param {StreakOptions} [options]
- * @returns {Streak}
- */
-export function deriveCachedStreak(cache, today, { skipRestDays = false, studyDays = [] } = {}) {
-  if (!cache) return { ...ZERO };
-  const { current, best, lastActiveDay } = cache;
-  if (lastActiveDay === null || lastActiveDay === undefined) return { current: 0, best, activeToday: false };
-  if (lastActiveDay >= today) return { current, best, activeToday: true };
-  const alive = connects(lastActiveDay, today, { skipRestDays, studyDays });
-  return { current: alive ? current : 0, best, activeToday: false };
-}
-
 // ------------------------------------------------------------------ database
 
 const SETTINGS_COLUMNS = `
   coalesce((select value = 'true'::jsonb from system_settings where key = 'streak_skip_rest_days'), false) as skip_rest_days,
   (select study_days from learner_profiles where user_id = $1) as study_days`;
 
-/** Every Tehran day with finished activity (practice, placement skill, mock section, or lesson). */
-const ACTIVITY_DAYS_SQL = `
-  select to_char(d, 'YYYY-MM-DD') as day from (
-    select (completed_at at time zone 'Asia/Tehran')::date as d
-      from practice_attempts where user_id = $1 and completed_at is not null
-    union
-    select (s.completed_at at time zone 'Asia/Tehran')::date
-      from placement_skill_attempts s join placement_attempts a on a.id = s.attempt_id
-      where a.user_id = $1 and s.status = 'completed'
-    union
-    select (s.completed_at at time zone 'Asia/Tehran')::date
-      from mock_section_attempts s join mock_attempts a on a.id = s.mock_attempt_id
-      where a.user_id = $1 and s.status = 'completed'
-    union
-    select (completed_at at time zone 'Asia/Tehran')::date
-      from lesson_runs where user_id = $1 and completed_at is not null
-  ) days order by 1`;
+/** A scoring_failed practice attempt counts only when an answer value is non-blank. */
+export function practiceCountsPredicate(alias) {
+  return `(
+    ${alias}.status <> 'scoring_failed'
+    or exists (
+      select 1 from practice_answers ans
+      where ans.attempt_id = ${alias}.id
+        and length(btrim(coalesce(ans.answer->>'value', ''))) > 0
+    )
+  )`;
+}
+
+/** Only executions with a receipt count. @param {"$1"|"q.id"} userIdSql */
+export function completedExecutionsSql(userIdSql) {
+  if (userIdSql !== "$1" && userIdSql !== "q.id") throw new Error("invalid activity user expression");
+  return `select e.id, e.lesson_version_id, e.completed_at
+    from curriculum_executions e
+    join curriculum_completion_receipts r on r.execution_id = e.id
+    where e.user_id = ${userIdSql} and e.completed_at is not null`;
+}
+
+/** Tehran days backed by a persisted completion. @param {"$1"|"q.id"} userIdSql */
+export function activityDaysSql(userIdSql) {
+  if (userIdSql !== "$1" && userIdSql !== "q.id") throw new Error("invalid activity-day user expression");
+  return `
+    select to_char(d, 'YYYY-MM-DD') as day from (
+      select (pa.completed_at at time zone 'Asia/Tehran')::date as d
+        from practice_attempts pa
+        where pa.user_id = ${userIdSql} and pa.completed_at is not null
+          and ${practiceCountsPredicate("pa")}
+      union
+      select (s.completed_at at time zone 'Asia/Tehran')::date
+        from placement_skill_attempts s join placement_attempts a on a.id = s.attempt_id
+        where a.user_id = ${userIdSql} and s.status = 'completed' and s.completed_at is not null
+      union
+      select (s.completed_at at time zone 'Asia/Tehran')::date
+        from mock_section_attempts s join mock_attempts a on a.id = s.mock_attempt_id
+        where a.user_id = ${userIdSql} and s.status = 'completed' and s.completed_at is not null
+      union
+      select (completed_at at time zone 'Asia/Tehran')::date
+        from lesson_runs where user_id = ${userIdSql} and completed_at is not null
+      union
+      select (completed_at at time zone 'Asia/Tehran')::date
+        from (${completedExecutionsSql(userIdSql)}) completed
+    ) days
+    where d is not null`;
+}
+
+const ACTIVITY_DAYS_SQL = `${activityDaysSql("$1")} order by 1`;
 
 /** @param {{skip_rest_days?: boolean, study_days?: unknown[]|null}} row @returns {StreakOptions} */
 export const optionsFromRow = (row) => ({
@@ -139,26 +156,27 @@ export const optionsFromRow = (row) => ({
 });
 
 /**
- * Recompute and upsert the streak cache for a learner. Call it INSIDE the transaction
- * that completes a practice attempt / placement skill / mock section, so the cache
- * commits or rolls back together with the completion. Idempotent; the recorded day
- * itself always counts, even when the caller has not stamped the attempt yet.
+ * Recompute and upsert the streak cache from persisted completions. Call it inside
+ * the transaction that stamps the completion, after that stamp, so the cache commits
+ * or rolls back with it. A call with no matching completion row does not invent a day.
  * @param {{query: Function}} tx a transaction (or any queryable)
  * @param {string} userId
- * @param {Date|string|number} completedAt
+ * @param {Date|string|number} completedAt the completion instant; its Tehran day is "today"
  * @returns {Promise<Streak & {lastActiveDay: string|null}>}
  */
 export async function recordActivity(tx, userId, completedAt) {
-  const recordedDay = tehranDay(completedAt);
+  const today = tehranDay(completedAt);
   const { rows: dayRows } = await tx.query(ACTIVITY_DAYS_SQL, [userId]);
-  const { rows: settingRows } = await tx.query(`select ${SETTINGS_COLUMNS}`, [userId]);
+  const { rows: settingRows } = await tx.query(
+    `select ${SETTINGS_COLUMNS}, (select best from user_streaks where user_id = $1) as stored_best`,
+    [userId],
+  );
   const opts = optionsFromRow(settingRows[0] ?? {});
-
-  const days = [...dayRows.map((row) => row.day), recordedDay];
-  const today = days.reduce((latest, day) => (day > latest ? day : latest), recordedDay);
-  const counted = countedDays(days, today, opts);
+  const days = dayRows.map((row) => row.day);
   const streak = computeStreak(days, today, opts);
-  const lastActiveDay = counted.at(-1) ?? null;
+  const storedBest = Number(settingRows[0]?.stored_best ?? 0);
+  const best = Math.max(storedBest, streak.best);
+  const lastActiveDay = countedDays(days, today, opts).at(-1) ?? null;
 
   const { rows } = await tx.query(
     `insert into user_streaks (user_id, current, best, last_active_day)
@@ -168,27 +186,28 @@ export async function recordActivity(tx, userId, completedAt) {
            best = greatest(user_streaks.best, excluded.best),
            last_active_day = excluded.last_active_day
      returning current, best`,
-    [userId, streak.current, streak.best, lastActiveDay],
+    [userId, streak.current, best, lastActiveDay],
   );
   return { current: rows[0].current, best: rows[0].best, activeToday: streak.activeToday, lastActiveDay };
 }
 
 /**
- * The streak to display now: the cached row, re-derived against today's Tehran day.
+ * The streak to display now, recomputed from persisted completions. The stored
+ * `best` is kept when it is higher than the recomputed run.
  * @param {{query: Function}} db
  * @param {string} userId
  * @param {Date} now
  * @returns {Promise<Streak>}
  */
 export async function getStreak(db, userId, now) {
+  const today = tehranDay(now);
+  const { rows: dayRows } = await db.query(ACTIVITY_DAYS_SQL, [userId]);
   const { rows } = await db.query(
-    `select s.current, s.best, to_char(s.last_active_day, 'YYYY-MM-DD') as last_active_day, ${SETTINGS_COLUMNS}
-     from (select $1::uuid as id) q left join user_streaks s on s.user_id = q.id`,
+    `select (select best from user_streaks where user_id = $1) as stored_best, ${SETTINGS_COLUMNS}`,
     [userId],
   );
-  const row = rows[0];
-  const cache = row.current === null
-    ? null
-    : { current: row.current, best: row.best, lastActiveDay: row.last_active_day };
-  return deriveCachedStreak(cache, tehranDay(now), optionsFromRow(row));
+  const row = rows[0] ?? {};
+  const streak = computeStreak(dayRows.map((day) => day.day), today, optionsFromRow(row));
+  const storedBest = Number(row.stored_best ?? 0);
+  return { current: streak.current, best: Math.max(storedBest, streak.best), activeToday: streak.activeToday };
 }

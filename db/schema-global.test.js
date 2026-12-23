@@ -51,6 +51,16 @@ const NEW_TABLES = {
   "020_mock_cadence": [],
   "021_path": ["path_chapters", "path_nodes", "path_node_progress"],
   "022_lesson_runs": ["lesson_runs"],
+  "023_xp_badges": ["xp_ledger", "badge_definitions", "badge_unlocks"],
+  "024_curriculum_foundation": [
+    "curriculum_path_versions", "curriculum_lessons", "curriculum_lesson_versions",
+    "curriculum_lesson_assets", "curriculum_stations", "curriculum_path_stations",
+    "curriculum_station_mappings", "curriculum_prerequisites", "curriculum_speaking_evidence",
+    "curriculum_executions", "curriculum_start_requests",
+  ],
+  "025_curriculum_lesson_engine": [
+    "curriculum_activity_progress", "curriculum_recordings", "curriculum_completion_receipts",
+  ],
 };
 const COLUMN_PATCHES = new Set(["016_speaking_score_state", "017_password_without_email", "018_placement_intake", "019_placement_mode", "020_mock_cadence"]);
 const CORE = [
@@ -64,6 +74,8 @@ const JSONB_ALLOWED = [
   "mock_answers.answer", "payment_attempts.raw", "payment_provider_events.payload",
   "placement_answers.answer", "practice_answers.answer", "speaking_recordings.criteria", "speaking_recordings.words",
   "study_plans.inputs", "system_settings.value",
+  "curriculum_lesson_versions.content",
+  "curriculum_activity_progress.response",
 ];
 
 let db;
@@ -71,7 +83,7 @@ beforeAll(async () => { db = await createMigratedDb(); });
 afterAll(async () => { await db.close(); });
 
 describe("migration set", () => {
-  it("has 001..017 in order", async () => {
+  it("has 001..025 in order", async () => {
     const versions = (await listMigrations(migrationsDir)).map((m) => m.version);
     expect(versions).toEqual(["001_core", ...Object.keys(NEW_TABLES)]);
   });
@@ -80,7 +92,7 @@ describe("migration set", () => {
     const result = await db.query("select table_name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE'");
     const expected = [...CORE, "schema_migrations", ...Object.values(NEW_TABLES).flat()].sort();
     expect(result.rows.map((r) => r.table_name).sort()).toEqual(expected);
-    expect(expected.length).toBe(78);
+    expect(expected.length).toBe(95);
   });
 
   it.each(Object.entries(NEW_TABLES))("%s creates its tables", async (version, tables) => {

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { verifyPassword } from "../passwords.js";
 import { freshPhone, createTestApp } from "../test-support/http-app.js";
 
 let t;
@@ -33,19 +34,21 @@ async function finishOnboarding(device) {
 }
 
 describe("PUT /api/account/email-password", () => {
-  it("accepts a recent OTP login, stores a hash and then works as a second login method", async () => {
-    const { device: a, user } = await learner();
+  it("accepts a recent OTP login, stores a hash, and signs in with the phone", async () => {
+    const { phone, device: a, user } = await learner();
+    await finishOnboarding(a);
     const email = freshEmail();
     const res = await setCreds(a, { email: ` ${email.toUpperCase()} `, password: "correct horse 9" });
     expect(res.status).toBe(200);
     expect(res.json.user).toMatchObject({ email, hasPassword: true });
-    const { rows } = await t.db.query("select email, password_hash from users where id = $1", [user.id]);
+    const { rows } = await t.db.query("select email, password_hash, email_verified_at from users where id = $1", [user.id]);
     expect(rows[0].email).toBe(email);
     expect(rows[0].password_hash).toMatch(/^scrypt\$/);
     expect(rows[0].password_hash).not.toContain("correct horse");
+    expect(rows[0].email_verified_at).toBeNull();
 
     const b = t.client();
-    const login = await passwordLogin(b, { email, password: "correct horse 9" });
+    const login = await passwordLogin(b, { phone, password: "correct horse 9" });
     expect(login.status).toBe(200);
     expect(login.json.user.id).toBe(user.id);
     expect((await b.request("GET", "/api/me")).status).toBe(200);
@@ -68,6 +71,7 @@ describe("PUT /api/account/email-password", () => {
 
   it("enforces a minimum length of 8 and a valid email", async () => {
     const { device } = await learner();
+    await finishOnboarding(device);
     expect((await setCreds(device, { email: freshEmail(), password: "short" })).status).toBe(400);
     expect((await setCreds(device, { email: "not-an-email", password: "long enough 1" })).status).toBe(400);
     const missing = await setCreds(device, { email: freshEmail() });
@@ -85,8 +89,14 @@ describe("PUT /api/account/email-password", () => {
 
   it("accepts the current password or a fresh OTP code as re-authentication", async () => {
     const { phone, device } = await learner();
+    await finishOnboarding(device);
     const email = freshEmail();
     expect((await setCreds(device, { email, password: "first password 1" })).status).toBe(200);
+    const again = await setCreds(device, { password: "replaced without asking" });
+    expect(again.status).toBe(403);
+    expect(again.json.error.details.reason).toBe("reauth_required");
+    const { rows } = await t.db.query("select password_hash from users where phone = $1", [phone]);
+    expect(await verifyPassword("first password 1", rows[0].password_hash)).toBe(true);
     t.clock.advance(11 * 60);
 
     const wrong = await setCreds(device, { email, password: "second password 2", currentPassword: "nope nope nope" });
@@ -101,14 +111,16 @@ describe("PUT /api/account/email-password", () => {
     expect(t.sent.length).toBe(sentBefore + 1);
     const viaOtp = await setCreds(device, { email, password: "third password 3", otpCode: t.lastCodeFor(phone) });
     expect(viaOtp.status).toBe(200);
-    expect((await passwordLogin(t.client(), { email, password: "third password 3" })).status).toBe(200);
+    expect((await passwordLogin(t.client(), { phone, password: "third password 3" })).status).toBe(200);
   });
 
   it("answers 409 conflict for an email used by someone else, case-insensitively", async () => {
     const first = await learner();
+    await finishOnboarding(first.device);
     const email = freshEmail();
     expect((await setCreds(first.device, { email, password: "long enough 1" })).status).toBe(200);
     const second = await learner();
+    await finishOnboarding(second.device);
     const res = await setCreds(second.device, { email: email.toUpperCase(), password: "long enough 1" });
     expect(res.status).toBe(409);
     expect(res.json.error.code).toBe("conflict");
@@ -122,8 +134,24 @@ describe("PUT /api/account/email-password", () => {
 });
 
 describe("POST /api/auth/password/login", () => {
+  it("signs in with the saved email immediately, without an email verification flag", async () => {
+    const { device, user } = await learner();
+    await finishOnboarding(device);
+    const email = freshEmail();
+    await setCreds(device, { email, password: "right password 1" });
+    const { rows } = await t.db.query("select email_verified_at from users where id = $1", [user.id]);
+    expect(rows[0].email_verified_at).toBeNull();
+
+    const session = t.client();
+    const login = await passwordLogin(session, { email: email.toUpperCase(), password: "right password 1" });
+    expect(login.status).toBe(200);
+    expect(login.json.user.id).toBe(user.id);
+    expect((await session.request("GET", "/api/me")).json.user.id).toBe(user.id);
+  });
+
   it("answers the same generic 401 for a wrong password, an unknown email and an account without a password", async () => {
     const { device } = await learner();
+    await finishOnboarding(device);
     const email = freshEmail();
     await setCreds(device, { email, password: "right password 1" });
     const noPassword = await learner();
@@ -139,11 +167,12 @@ describe("POST /api/auth/password/login", () => {
   });
 
   it("refuses a blocked account only after the password checked out", async () => {
-    const { device, user } = await learner();
+    const { phone, device, user } = await learner();
+    await finishOnboarding(device);
     const email = freshEmail();
     await setCreds(device, { email, password: "right password 1" });
     await t.db.query("update users set status = 'blocked' where id = $1", [user.id]);
-    expect((await passwordLogin(t.client(), { email, password: "right password 1" })).json.error.code).toBe("blocked");
+    expect((await passwordLogin(t.client(), { phone, password: "right password 1" })).json.error.code).toBe("blocked");
     expect((await passwordLogin(t.client(), { email, password: "wrong password 1" })).json.error.code).toBe("unauthenticated");
   });
 
@@ -191,6 +220,8 @@ describe("POST /api/auth/password/login", () => {
 describe("POST /api/account/email-card/dismiss", () => {
   it("persists server-side, creating the profile row, across devices", async () => {
     const { phone, device, user } = await learner();
+    await finishOnboarding(device);
+    await setCreds(device, { password: "long enough 1" });
     expect((await device.request("GET", "/api/me")).json.emailCardDismissed).toBe(false);
     const res = await device.request("POST", "/api/account/email-card/dismiss");
     expect(res.status).toBe(200);
@@ -205,7 +236,7 @@ describe("POST /api/account/email-card/dismiss", () => {
     await t.loginWithOtp(other, phone);
     const me = await other.request("GET", "/api/me");
     expect(me.json.emailCardDismissed).toBe(true);
-    expect(me.json.profile).toBeNull();
+    expect(me.json.profile.examType).toBe("academic");
   });
 
   it("requires a session", async () => {

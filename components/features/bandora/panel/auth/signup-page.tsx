@@ -11,13 +11,13 @@ import { OtpStep } from "@/components/features/bandora/panel/auth/otp-step";
 import { PasswordSignup } from "@/components/features/bandora/panel/auth/password-signup";
 import { GuestLocaleToggle } from "@/src/auth/guest-locale";
 import { LegalLinks } from "@/components/features/bandora/legal/document";
+import { splitFullName } from "@/server/auth/full-name.js";
 import { readSignupHandoff } from "@/src/auth/signup-handoff";
 import { useSmsOtp } from "@/src/auth/use-sms-otp";
 import Link from "@/components/link";
 
 type Draft = {
-  firstName: string;
-  lastName: string;
+  fullName: string;
   phone: string;
   referral: string;
   accepted: boolean;
@@ -26,8 +26,7 @@ type Draft = {
 type Step = { name: "details"; draft: Draft } | { name: "otp"; draft: Draft; seconds: number };
 
 const emptyDraft = (referral: string): Draft => ({
-  firstName: "",
-  lastName: "",
+  fullName: "",
   phone: "",
   referral,
   accepted: false,
@@ -36,7 +35,7 @@ const emptyDraft = (referral: string): Draft => ({
 /** `/signup`: name and phone, then only the SMS code. Password signup stays for when SMS is off. */
 export function SignupPage() {
   const i18n = useT();
-  const { t } = i18n;
+  const { t, locale } = i18n;
   const { refresh } = useAuth();
   const smsOtp = useSmsOtp();
   const navigate = useNavigate();
@@ -57,7 +56,7 @@ export function SignupPage() {
     if (busy || step.name !== "details") return;
     const draft = step.draft;
     const phone = normalizePhone(draft.phone);
-    if (draft.firstName.trim() === "" || draft.lastName.trim() === "" || !phone) {
+    if (!splitFullName(draft.fullName) || !phone) {
       setError(t("login.signup.details"));
       return;
     }
@@ -88,10 +87,15 @@ export function SignupPage() {
     setBusy(true);
     setError(null);
     try {
+      const names = splitFullName(draft.fullName);
+      if (!names) {
+        setError(t("login.signup.details"));
+        return;
+      }
       await api.post("/api/auth/register", {
         signupToken,
-        firstName: draft.firstName.trim(),
-        lastName: draft.lastName.trim(),
+        firstName: names.firstName,
+        lastName: names.lastName,
         acceptedLegal: true,
         ...(draft.referral.trim() ? { referralCode: draft.referral.trim() } : {}),
       });
@@ -114,10 +118,16 @@ export function SignupPage() {
     if (step.name !== "otp") return;
     const draft = step.draft;
     try {
+      const names = splitFullName(draft.fullName);
+      if (!names) {
+        setError(t("login.signup.details"));
+        setStep({ name: "details", draft });
+        return;
+      }
       await api.post("/api/auth/register", {
         signupToken,
-        firstName: draft.firstName.trim(),
-        lastName: draft.lastName.trim(),
+        firstName: names.firstName,
+        lastName: names.lastName,
         acceptedLegal: true,
         ...(draft.referral.trim() ? { referralCode: draft.referral.trim() } : {}),
       });
@@ -134,7 +144,7 @@ export function SignupPage() {
   }
 
   return (
-    <main className="bd-auth">
+    <main className="bd-auth rd-signup">
       <GuestLocaleToggle />
       <Logo href="/" />
       <section className="bd-card bd-auth__card" aria-labelledby="signup-title">
@@ -146,12 +156,8 @@ export function SignupPage() {
         {smsOtp === true && step.name === "details" ? (
           <form onSubmit={send} noValidate>
             <div className="bd-field">
-              <label htmlFor="signup-first">{t("login.profile.first")}</label>
-              <input id="signup-first" className="bd-input" autoComplete="given-name" value={step.draft.firstName} onChange={(event) => setStep({ name: "details", draft: { ...step.draft, firstName: event.target.value } })} />
-            </div>
-            <div className="bd-field">
-              <label htmlFor="signup-last">{t("login.profile.last")}</label>
-              <input id="signup-last" className="bd-input" autoComplete="family-name" value={step.draft.lastName} onChange={(event) => setStep({ name: "details", draft: { ...step.draft, lastName: event.target.value } })} />
+              <label htmlFor="signup-name">{t("login.profile.full")}</label>
+              <input id="signup-name" className="bd-input" autoComplete="name" value={step.draft.fullName} onChange={(event) => setStep({ name: "details", draft: { ...step.draft, fullName: event.target.value } })} />
             </div>
             <div className="bd-field">
               <label htmlFor="signup-phone">{t("login.phone.label")}</label>
@@ -164,7 +170,7 @@ export function SignupPage() {
               <label className="bd-check">
                 <input type="checkbox" checked={step.draft.accepted} onChange={(event) => setStep({ name: "details", draft: { ...step.draft, accepted: event.target.checked } })} />
                 <span>
-                  {t("login.profile.acceptBefore")}{" "}
+                  {locale === "fa" ? "با این موارد موافقم: " : "I agree to the following: "}
                   <Link href="/terms">{t("legal.terms.title")}</Link>
                   {" · "}
                   <Link href="/privacy">{t("legal.privacy.title")}</Link>
@@ -190,7 +196,7 @@ export function SignupPage() {
             />
           </>
         ) : null}
-        {step.name === "details" ? <p className="bd-auth__more"><Link href="/login">{t("login.email.submit")}</Link></p> : null}
+        {step.name === "details" && smsOtp === true ? <p className="bd-auth__more"><Link href="/login">{t("login.email.submit")}</Link></p> : null}
       </section>
       <LegalLinks />
     </main>

@@ -6,6 +6,7 @@ import { BdIcon } from "@/components/features/bandora/panel/icons/bd-icon";
 import { NAV_ICONS } from "@/components/features/bandora/panel/shell/nav-icons";
 import { SIDEBAR_BOTTOM, SIDEBAR_GROUPS, isNavActive, type NavItem } from "@/components/features/bandora/panel/shell/nav-items";
 import { useLogout } from "@/components/features/bandora/panel/shell/use-logout";
+import { Logo } from "@/components/features/bandora/panel/ui/logo";
 
 function SidebarLink({ item, pathname }: { item: NavItem; pathname: string }) {
   const { t } = useT();
@@ -38,6 +39,7 @@ export function Sidebar() {
 
   return (
     <aside className="bd-sidebar">
+      <div className="vr-sidebar-brand"><Logo /></div>
       <nav ref={nav} aria-label={t("nav.label")} onKeyDown={onKeyDown}>
         {SIDEBAR_GROUPS.map((group) => (
           <div key={group.id} className="bd-navgroup" role="group" aria-labelledby={`nav-${group.id}`}>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <defs>
+    <linearGradient id="alloy">
+      <stop stop-color="#758DA6"/><stop offset=".24" stop-color="#FBF8F3"/>
+      <stop offset=".56" stop-color="#F4EFE6"/><stop offset=".9" stop-color="#A6BCD3"/><stop offset="1" stop-color="#526C87"/>
+    </linearGradient>
+    <linearGradient id="mesh" x2="0" y2="1">
+      <stop stop-color="#526C87"/><stop offset="1" stop-color="#141B26"/>
+    </linearGradient>
+    <pattern id="holes" width="4" height="4" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r=".85" fill="#141B26"/><circle cx="3" cy="3" r=".8" fill="#758DA6"/>
+    </pattern>
+  </defs>
+  <ellipse cx="50" cy="91" rx="22" ry="4" fill="#141B26" opacity=".36"/>
+  <path d="M46 69h8v16h9q5 0 5 6H32q0-6 5-6h9z" fill="url(#alloy)"/>
+  <path d="M24 40v8a26 26 0 0 0 52 0v-8" stroke="url(#alloy)" stroke-width="6" stroke-linecap="round"/>
+  <rect x="31" y="7" width="38" height="58" rx="18" fill="url(#alloy)" stroke="#F4EFE6"/>
+  <rect x="34" y="10" width="32" height="36" rx="15" fill="url(#mesh)"/>
+  <rect x="34" y="10" width="32" height="36" rx="15" fill="url(#holes)"/>
+  <path d="M33 21h34M33 28h34M33 35h34M50 8v39" stroke="url(#alloy)" stroke-width="2.8"/>
+  <circle cx="50" cy="55" r="4.5" fill="#1A2332"/><path d="M50 52v3" stroke="#F4EFE6" stroke-linecap="round"/>
+  <path d="M24 43h3m46 0h3" stroke="#1A2332" stroke-width="2" stroke-linecap="round"/>
+</svg>

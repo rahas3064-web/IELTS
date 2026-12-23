@@ -46,6 +46,7 @@ export function setApiHandlers(next: ApiHandlers): () => void {
 
 export type RequestOptions = {
   signal?: AbortSignal;
+  idempotencyKey?: string;
   /** Set false to deal with 401s yourself (the initial /api/me probe). Default true. */
   handleAuth?: boolean;
 };
@@ -89,6 +90,7 @@ function notifyAuth(path: string, error: ApiClientError, options: RequestOptions
 async function request<T>(method: Method, path: string, body: unknown, options: RequestOptions): Promise<T> {
   const headers: Record<string, string> = { accept: "application/json" };
   if (body !== undefined) headers["content-type"] = "application/json";
+  if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
   let response: Response;
   try {
     response = await fetch(path, {

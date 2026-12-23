@@ -1,0 +1,5 @@
+.rd-dashboard .rd-calendar { min-width: 0; }
+.rd-dashboard .rd-calendar .ods-day-full { display: none; }
+.rd-dashboard .rd-calendar .ods-day-short { display: inline; }
+.rd-dashboard .rd-calendar .bd-week { grid-template-columns: repeat(7, minmax(44px, 1fr)); overflow-x: auto; overscroll-behavior-inline: contain; padding-block-end: 4px; }
+.rd-dashboard .rd-calendar .bd-week__day { min-width: 44px; min-height: 44px; }

@@ -6,6 +6,7 @@ import express from "express";
 import { createMigratedDb } from "../../db/test-helpers.js";
 import { createApi } from "../api.js";
 import { clientPage } from "../client-page.js";
+import { hashPassword } from "../passwords.js";
 import { resetLimits } from "../rate-limit.js";
 
 export const TEST_SECRETS = Object.freeze({ SESSION_SECRET: "s".repeat(48), OTP_PEPPER: "p".repeat(48) });
@@ -117,6 +118,23 @@ export async function createTestApp({ config = {}, mediaDir, paymentProvider, as
     });
   }
 
+  /**
+   * Mark a test account as having finished onboarding and set a password when
+   * it has none. Product tests use this so they stay on the far side of the
+   * entry gate. It does not run against a developer's database.
+   */
+  async function markReady(userId) {
+    const hash = await hashPassword("test-password-1");
+    await db.query("update users set password_hash = coalesce(password_hash, $2) where id = $1", [userId, hash]);
+    await db.query(
+      `insert into learner_profiles (user_id, exam_type, exam_date_precision, daily_minutes, study_days, onboarding_completed_at)
+       values ($1, 'academic', 'unknown', 10, '{0,1,2,3,4}'::smallint[], $2)
+       on conflict (user_id) do update set
+         onboarding_completed_at = coalesce(learner_profiles.onboarding_completed_at, excluded.onboarding_completed_at)`,
+      [userId, clock.now()],
+    );
+  }
+
   return {
     db,
     base,
@@ -125,6 +143,7 @@ export async function createTestApp({ config = {}, mediaDir, paymentProvider, as
     client,
     loginWithOtp,
     signUp,
+    markReady,
     lastCodeFor: (phone) => sent.findLast((s) => s.phone === phone)?.code,
     resetLimits: () => resetLimits(db),
     async close() {

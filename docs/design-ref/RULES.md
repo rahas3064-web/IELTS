@@ -12,7 +12,7 @@ Run the tests that step names. After **04**, **08**, and **10**, also run full `
 
 ## Do not touch / do not leak
 
-- **Landing is frozen** except already-approved Premium price text, auth modal, and eNamad. No landing colour, layout, or copy changes. Do not edit `components/features/bandora/landing-page.tsx`.
+- **Landing:** Raha approved the unified cool-white/navy/blue-gray palette on 2026-12-23, including the public landing page. Change landing colors and contrast only, using shared semantic roles; previously approved Premium price text, auth modal and eNamad exceptions still apply. Preserve layout, copy, typography, logo and motion.
 - Keep auth, OTP, billing and `plan_prices`, premium gating, assistant, and legal pages unless a step names a specific change.
 - Secrets only in `.env` or host env. Never print keys. `AUTH_DEV_BYPASS` must never be true in production.
 - Never deploy to the Liara app `rahaielts`. Never delete the Liara DB or `liara_archive`. Liara is DNS only.
@@ -22,9 +22,9 @@ Run the tests that step names. After **04**, **08**, and **10**, also run full `
 
 Task 1 = 150 words / 20 minutes; Task 2 = 250 words / 40 minutes. Invent nothing about official timing or scoring. All questions, texts, and audio must be **original** — do not copy Cambridge or official IELTS samples (a text link to an official page is OK). Do not use official IELTS logos. Official free samples may not be copied, embedded, or republished in a commercial app without written Partner permission.
 
-## UI (do not reopen)
+## UI (do not reopen except explicit owner approval)
 
-RTL Persian, informal «تو», Persian digits (decimal ٫). Fonts: Vazirmatn body, Estedad display, Newsreader for English snippets, Playfair for the logo only. Tokens: bg `#F6F1E7`, surface `#FBF8F1`, ink `#1A2238`, navy `#1F2E54` (hover `#2C4073`), gold `#B08D4A` accents only (not primary button fills), gold-deep `#7A5C1E` for gold text, border `#D9CFBB`, body `#3F465C`, muted `#6B6757`, item `#EFE8D8`, wash `#F3EBD8`, select `#E4D3AC`, sage `#4E7B62` only for done/correct — **not** as small text on cream, sage-bg `#E7DFCD` / check-fill `#D5E0D8`, tint `#C9CEDC`, nav-inactive fill `#E8E2D4`, danger `#8C3B2F`, wrong-note bg `#F7F0EB` / `#E8D8CF`. Buttons `4px`, cards `6px`, hairline borders — not soft-rounded. Primary buttons navy. No XP. No live official band in headers (label scores تخمین or «نمره‌ی آخرین آزمون»). Honour `prefers-reduced-motion`. Do not build a fake phone status bar. Wrong-answer feedback is muted terracotta, not harsh danger-red body text.
+RTL Persian, informal «تو», Persian digits (decimal ٫). Fonts: Vazirmatn body, Estedad display, Newsreader for English snippets, Playfair for the logo only. Official palette (2026-12-23): cool light background `#F2F5F8`, surface `#FFFFFF`, secondary `#E8EDF3`, Ink Navy `#1A2332`, muted `#4D5C6E`, blue-gray primary `#49627D` on white, accent `#A6BCD3`, border `#CCD5DF`, input outline `#718096`, focus `#49627D`. No gold or cream UI palette. Dark scheme unchanged. Source: `src/design-system/tokens.ts` (`coolLightScheme`, `schemes.dark`) and `docs/design-ref/bandora-design-system.md` section 4. Use role tokens across landing, authentication and panel; preserve tested WCAG contrast and all approved geometry. Bandora has a real XP system. XP is awarded only for genuine, completed learning activities. Login, page visits, clicks, and other non-learning actions never award XP. A completed activity may award base XP plus a performance bonus based on the actual result. Do not show fake or placeholder XP. Streaks and badges remain part of the achievements system. No live official band in headers (label scores تخمین or «نمره‌ی آخرین آزمون»). Honour `prefers-reduced-motion`. Do not build a fake phone status bar. Wrong-answer feedback is muted terracotta, not harsh danger-red body text.
 
 ## Product (do not reopen)
 

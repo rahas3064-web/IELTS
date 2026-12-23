@@ -12,6 +12,7 @@ beforeEach(() => t.resetLimits());
 async function learner() {
   const device = t.client();
   const res = await t.signUp(device, freshPhone());
+  await t.markReady(res.json.user.id);
   return { device, user: res.json.user };
 }
 const post = (user, fields = {}) =>

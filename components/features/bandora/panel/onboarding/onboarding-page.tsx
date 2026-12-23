@@ -107,11 +107,11 @@ export function OnboardingPage() {
   const ready = step === 1 ? examType !== null : step === 2 ? true : mode !== null;
 
   return (
-    <main className="bd-auth">
+    <main className="bd-auth rd-onboarding">
       <GuestLocaleToggle />
       <Logo href="/" />
       <section className="bd-card bd-auth__card" aria-labelledby="onboarding-title">
-        <ProgressDots current={step} total={TOTAL} />
+        <div className="rd-onboarding-progress"><ProgressDots current={step} total={TOTAL} /><span aria-hidden="true">{i18n.locale === "fa" ? "مرحلهٔ " : "Step "}{i18n.digits(step)} / {i18n.digits(TOTAL)}</span></div>
         <h1 id="onboarding-title" className="bd-title" tabIndex={-1} ref={heading}>{t(TITLES[step])}</h1>
         <p className="bd-sub bd-auth__lead">{t(LEADS[step])}</p>
         {error ? <p className="bd-alert" role="alert">{error}</p> : null}

@@ -37,6 +37,13 @@ export type Me = {
   onboarding: OnboardingState;
   /** True after a placement attempt is completed. Absent only on older cached payloads. */
   placementCompleted?: boolean;
+  /** Server entry stage. The UI follows `next`; the API enforces it. */
+  access?: {
+    onboardingCompleted: boolean;
+    hasPassword: boolean;
+    placementCompleted: boolean;
+    next: "onboarding" | "password" | "placement" | "dashboard";
+  };
   subscription: { plan: string; endsAt: string | null };
   emailCardDismissed: boolean;
 };
