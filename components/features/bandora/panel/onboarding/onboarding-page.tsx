@@ -9,16 +9,14 @@ import { Logo } from "@/components/features/bandora/panel/ui/logo";
 import { GuestLocaleToggle } from "@/src/auth/guest-locale";
 import { StepExamType } from "@/components/features/bandora/panel/onboarding/step-exam-type";
 import { StepTarget } from "@/components/features/bandora/panel/onboarding/step-target";
-import { StepMode } from "@/components/features/bandora/panel/onboarding/step-habits";
+import { PlacementIntro } from "./placement-intro";
 import {
   emptyGoal,
-  placementStep,
   tehranToday,
   validateGoal,
   type ExamType,
   type GoalDraft,
   type GoalErrors,
-  type PlacementMode,
 } from "@/components/features/bandora/panel/onboarding/onboarding-rules";
 
 type StepNumber = 1 | 2 | 3;
@@ -54,7 +52,6 @@ export function OnboardingPage() {
   const [examType, setExamType] = useState<ExamType | null>(me?.profile?.examType ?? null);
   const [goal, setGoal] = useState<GoalDraft>(() => (me ? goalFrom(me) : emptyGoal()));
   const [goalErrors, setGoalErrors] = useState<GoalErrors>({});
-  const [mode, setMode] = useState<PlacementMode | null>(me?.profile?.placementMode ?? null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -94,17 +91,12 @@ export function OnboardingPage() {
       }
       setGoalErrors({});
       if (await save(result.payload)) setStep(3);
-    } else if (step === 3 && mode) {
-      await save(placementStep(mode));
     }
   }
 
-  async function skip() {
-    if (busy || step !== 3) return;
-    await save(placementStep(null));
-  }
+  if (step === 3) return <PlacementIntro onOnboardingBack={() => setStep(2)} />;
 
-  const ready = step === 1 ? examType !== null : step === 2 ? true : mode !== null;
+  const ready = step === 1 ? examType !== null : true;
 
   return (
     <main className="bd-auth">
@@ -117,18 +109,12 @@ export function OnboardingPage() {
         {error ? <p className="bd-alert" role="alert">{error}</p> : null}
         {step === 1 ? <StepExamType value={examType} onChange={setExamType} /> : null}
         {step === 2 ? <StepTarget draft={goal} errors={goalErrors} today={today} onChange={setGoal} /> : null}
-        {step === 3 ? <StepMode value={mode} onChange={setMode} /> : null}
         <button type="button" className="bd-btn bd-btn--solid bd-btn--block" disabled={busy || !ready} onClick={() => void next()}>
-          {busy ? t("common.saving") : step === TOTAL ? t("onboarding.continue") : t("common.next")}
+          {busy ? t("common.saving") : t("common.next")}
         </button>
         {step > 1 ? (
           <button type="button" className="bd-linkbtn" disabled={busy} onClick={() => setStep((step - 1) as StepNumber)}>
             {t("common.back")}
-          </button>
-        ) : null}
-        {step === 3 ? (
-          <button type="button" className="bd-linkbtn" disabled={busy} onClick={() => void skip()}>
-            {t("onboarding.skip")}
           </button>
         ) : null}
       </section>

@@ -1,90 +1,179 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import Link from "@/components/link";
+import { Alert, Box, Button, Paper, Radio } from "@mui/material";
+import { ChevronLeft, ChevronRight, ClipboardList, Timer } from "lucide-react";
 import { api } from "@/src/lib/api-client";
 import { errorText } from "@/src/lib/error-message";
 import { useAuth } from "@/src/auth/auth-provider";
-import type { Me } from "@/src/auth/types";
 import { useT } from "@/src/i18n";
-import { BdIcon, type BdIconName } from "@/components/features/bandora/panel/icons/bd-icon";
-import { IntakeBar } from "@/components/features/bandora/panel/onboarding/progress-dots";
-import { PLACEMENT_TIMES, placementStep, type PlacementMode } from "@/components/features/bandora/panel/onboarding/onboarding-rules";
+import { BandoraThemeProvider } from "@/src/design-system/provider";
+import { Logo } from "@/components/features/bandora/panel/ui/logo";
+import { ProgressDots } from "./progress-dots";
+import { PLACEMENT_TIMES, placementStep, type PlacementMode } from "./onboarding-rules";
+import "./placement-intro.css";
 
-const SKILLS: readonly { id: keyof typeof PLACEMENT_TIMES.full; icon: BdIconName; label: string }[] = [
-  { id: "listening", icon: "skill-listening", label: "placementIntro.skill.listening" },
-  { id: "reading", icon: "skill-reading", label: "placementIntro.skill.reading" },
-  { id: "writing", icon: "skill-writing", label: "placementIntro.skill.writing" },
-  { id: "speaking", icon: "skill-speaking", label: "placementIntro.skill.speaking" },
-];
+const modes = ["quick", "full"] as const;
+const copy = {
+  fa: {
+    title: "از کجا شروع کنیم؟", lead: "نوع تعیین‌سطحت رو انتخاب کن.",
+    exam: "نوع آزمون", recommended: "پیشنهاد برای شروع",
+    quick: "تعیین‌سطح سریع", full: "تعیین‌سطح کامل",
+    quickPurpose: "برای وقتی که می‌خوای در زمان کمتری تعیین‌سطح بدی.",
+    fullPurpose: "برای وقتی که می‌خوای برای هر بخش وقت بیشتری داشته باشی.",
+    time: "زمان تقریبی", skills: "مهارت‌ها",
+    skillList: "شنیدن، خواندن، نوشتن و صحبت‌کردن",
+    start: "شروع تعیین‌سطح", skip: "فعلاً تمرین کنم",
+    resumeTitle: "تعیین‌سطحت رو ادامه بده", resumeLead: "یک تعیین‌سطح ناتمام داری. از همان بخش ادامه بده.",
+    resume: "ادامهٔ تعیین‌سطح", disclaimer: "نتیجه، نمرهٔ رسمی آیلتس نیست.",
+  },
+  en: {
+    title: "Where should we start?", lead: "Choose how you’d like to take your placement test.",
+    exam: "Test type", recommended: "Recommended to start",
+    quick: "Quick placement", full: "Full placement",
+    quickPurpose: "A shorter session when you’re short on time.",
+    fullPurpose: "A longer session with more time for each section.",
+    time: "Estimated time", skills: "Skills",
+    skillList: "Listening, reading, writing and speaking",
+    start: "Start placement", skip: "Practise for now",
+    resumeTitle: "Continue your placement", resumeLead: "Pick up where you left off in your unfinished test.",
+    resume: "Resume placement", disclaimer: "Your result is an estimate, not an official IELTS score.",
+  },
+} as const;
 
-/** `/app/placement/intro`: skill order and Bandora times, then the existing placement route. */
-export function PlacementIntro() {
+/** The shared choice for onboarding step 3 and the learner's placement entry. */
+export function PlacementIntro({ onOnboardingBack }: { onOnboardingBack?: () => void } = {}) {
+  return (
+    <div className="bd-learner" data-palette="cool">
+      <BandoraThemeProvider><PlacementChoice onOnboardingBack={onOnboardingBack} /></BandoraThemeProvider>
+    </div>
+  );
+}
+
+function PlacementChoice({ onOnboardingBack }: { onOnboardingBack?: () => void }) {
   const i18n = useT();
-  const { t, digits } = i18n;
-  const { me, setMe } = useAuth();
+  const { t, dir, locale, digits } = i18n;
+  const c = copy[locale];
+  const { me } = useAuth();
   const navigate = useNavigate();
-  const saved = me?.profile?.placementMode ?? null;
-  const [mode, setMode] = useState<PlacementMode | null>(saved);
+  const [mode, setMode] = useState<PlacementMode>(me?.profile?.placementMode ?? "quick");
+  const [attempt, setAttempt] = useState<"loading" | "new" | "resume" | "error">("loading");
+  const [reload, setReload] = useState(0);
+  const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const chosen = saved ?? mode;
-  const times = chosen ? PLACEMENT_TIMES[chosen] : null;
-  const exam = me?.profile?.examType === "general" ? t("onboarding.exam.general") : t("onboarding.exam.academic");
+  const heading = useRef<HTMLHeadingElement>(null);
+  const examType = me?.profile?.examType;
   const target = me?.profile?.targetBand;
+  const BackIcon = dir === "rtl" ? ChevronRight : ChevronLeft;
 
-  async function start() {
-    if (!chosen || busy) return;
+  useEffect(() => { heading.current?.focus(); }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setAttempt("loading");
+    setError(null);
+    api.get<{ attempt: { id: string } | null }>("/api/placement/current", { signal: controller.signal })
+      .then(({ attempt }) => { if (!controller.signal.aborted) setAttempt(attempt ? "resume" : "new"); })
+      .catch((failure) => {
+        if (!controller.signal.aborted) {
+          setError(failure);
+          setAttempt("error");
+        }
+      });
+    return () => controller.abort();
+  }, [reload]);
+
+  async function go(toPractice: boolean) {
+    if (busy || (!toPractice && attempt !== "resume" && attempt !== "new")) return;
+    if (!examType) {
+      navigate("/app/onboarding");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      if (saved !== chosen) setMe(await api.put<Me>("/api/onboarding", placementStep(chosen)));
-      navigate(`/app/placement?mode=${chosen}`);
+      const destination = toPractice ? "/app/practice" : attempt === "resume" ? "/app/placement" : "/app/placement?mode=" + mode;
+      if (onOnboardingBack) {
+        const chosen = toPractice || attempt === "resume" ? null : mode;
+        await api.put("/api/onboarding", placementStep(chosen));
+        // Load the destination with the persisted profile so the onboarding guard cannot redirect the old screen.
+        window.location.replace(import.meta.env.BASE_URL.replace(/\/$/, "") + destination);
+        return;
+      }
+      navigate(destination);
     } catch (failure) {
-      setError(errorText(failure, i18n));
+      setError(failure);
+    } finally {
       setBusy(false);
     }
   }
 
   return (
-    <main className="bd-intake">
-      <IntakeBar title={t("placementIntro.title")} onBack={() => navigate("/app")} />
-      <p className="bd-intake__lead">{t("placementIntro.lead", { n: times?.total ?? PLACEMENT_TIMES.full.total })}</p>
-      <div className="bd-tags">
-        <span className="bd-tag">{exam}</span>
-        {target != null ? <span className="bd-tag">{t("placementIntro.tag.target", { n: digits(target.toFixed(1)) })}</span> : null}
-        {chosen ? <span className="bd-tag">{t(chosen === "quick" ? "onboarding.mode.quick" : "onboarding.mode.full")}</span> : null}
-      </div>
-      {saved ? null : (
-        <section className="bd-card bd-intake__card">
-          <div className="bd-choices">
-            {(["quick", "full"] as const).map((option) => (
-              <label key={option} className="bd-choice">
-                <input type="radio" name="intro-mode" className="bd-sr" checked={mode === option} onChange={() => setMode(option)} />
-                <span className="bd-choice__title">{t(option === "quick" ? "onboarding.mode.quick" : "onboarding.mode.full")}</span>
-                <span className="bd-choice__body">{t(option === "quick" ? "onboarding.mode.quickBody" : "onboarding.mode.fullBody", { n: PLACEMENT_TIMES[option].total })}</span>
-              </label>
-            ))}
+    <Box component="main" className="bd-placement-choice" sx={(theme) => ({
+      "--choice-bg": theme.palette.background.default,
+      "--choice-paper": theme.palette.background.paper,
+      "--choice-text": theme.palette.text.primary,
+      "--choice-muted": theme.palette.text.secondary,
+      "--choice-border": theme.palette.divider,
+      "--choice-primary": theme.palette.primary.main,
+      "--choice-action": theme.palette.mode === "light" ? theme.palette.text.primary : theme.palette.primary.main,
+      "--choice-on-action": theme.palette.mode === "light" ? theme.palette.background.paper : theme.palette.primary.contrastText,
+    })}>
+      <Paper component="header" variant="outlined" className="bd-placement-choice__bar">
+        <Logo />
+        {onOnboardingBack ? <ProgressDots current={3} total={3} /> : null}
+        <Button color="inherit" onClick={onOnboardingBack ?? (() => navigate("/app"))} disabled={busy}>
+          <BackIcon size={18} aria-hidden /> {t("common.back")}
+        </Button>
+      </Paper>
+      <section className="bd-placement-choice__content" aria-labelledby="placement-choice-title">
+        <h1 id="placement-choice-title" ref={heading} tabIndex={-1}>{attempt === "resume" ? c.resumeTitle : c.title}</h1>
+        <p className="bd-placement-choice__lead">{attempt === "resume" ? c.resumeLead : c.lead}</p>
+        {examType ? (
+          <div className="bd-placement-choice__context">
+            <span>{c.exam}: {t("onboarding.exam." + examType)}</span>
+            {target != null ? <span>{t("placementIntro.tag.target", { n: digits(target.toFixed(1)) })}</span> : null}
           </div>
-        </section>
-      )}
-      {times ? (
-        <ol className="bd-skills">
-          {SKILLS.map((skill) => (
-            <li key={skill.id} className="bd-skill">
-              <BdIcon name={skill.icon} size={22} />
-              <span>{t(skill.label)}</span>
-              <b>{t("placementIntro.minutes", { n: times[skill.id] })}</b>
-            </li>
-          ))}
-        </ol>
-      ) : null}
-      <p className="bd-intake__lead">{t("placementIntro.estimate")}</p>
-      <p className="bd-intake__lead">{t("placementIntro.headphones")}</p>
-      {error ? <p className="bd-alert" role="alert">{error}</p> : null}
-      <button type="button" className="bd-btn bd-btn--solid bd-btn--block" disabled={!chosen || busy} onClick={() => void start()}>
-        {busy ? t("common.saving") : t("placementIntro.start")}
-      </button>
-      <Link href="/app" className="bd-intake__skip">{t("onboarding.skip")}</Link>
-    </main>
+        ) : null}
+        {attempt === "loading" ? <p role="status">{t("state.loading")}</p> : null}
+        {attempt === "new" && examType ? (
+          <fieldset className="bd-placement-choice__grid" disabled={busy}>
+            <legend className="bd-sr">{c.lead}</legend>
+            {modes.map((option) => (
+              <Paper component="article" variant="outlined" key={option} data-selected={mode === option} className="bd-placement-choice__card">
+                <div className="bd-placement-choice__card-head">
+                  <div className="bd-placement-choice__card-text">
+                    <div className="bd-placement-choice__card-title">
+                      <Radio name="placement-mode" value={option} checked={mode === option} onChange={() => setMode(option)} disabled={busy}
+                        slotProps={{ input: { id: "placement-mode-" + option } }} />
+                      <h2><label htmlFor={"placement-mode-" + option}>{c[option]}</label></h2>
+                    </div>
+                    <p>{option === "quick" ? c.quickPurpose : c.fullPurpose}</p>
+                    {option === "quick" ? <span className="bd-placement-choice__tag">{c.recommended}</span> : null}
+                  </div>
+                  <span className="bd-placement-choice__object" data-shape={option} aria-hidden="true">
+                    {option === "quick" ? <Timer size={36} strokeWidth={1.6} /> : <ClipboardList size={36} strokeWidth={1.6} />}
+                  </span>
+                </div>
+                <dl>
+                  <div><dt>{c.time}</dt><dd>{t("placementIntro.minutes", { n: PLACEMENT_TIMES[option].total })}</dd></div>
+                  <div><dt>{c.skills}</dt><dd>{c.skillList}</dd></div>
+                </dl>
+              </Paper>
+            ))}
+          </fieldset>
+        ) : null}
+        {error ? <Alert severity="error" className="bd-placement-choice__error"
+          action={attempt === "error" ? <Button onClick={() => setReload((count) => count + 1)}>{t("state.retry")}</Button> : undefined}>
+            {errorText(error, i18n)}
+        </Alert> : null}
+        {attempt === "new" || attempt === "resume" ? (
+          <Button className="bd-placement-choice__start" variant="contained" disabled={busy} onClick={() => void go(false)}>
+            {busy ? t("common.saving") : !examType ? t("common.next") : attempt === "resume" ? c.resume : c.start}
+          </Button>
+        ) : null}
+        <Button color="inherit" disabled={busy} onClick={() => void go(true)}>{c.skip}</Button>
+        <p className="bd-placement-choice__fine">{c.disclaimer}</p>
+      </section>
+    </Box>
   );
 }
