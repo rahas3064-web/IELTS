@@ -19,6 +19,7 @@ import { lessonRoutes } from "./routes/lesson.js";
 import { pathRoutes } from "./routes/path.js";
 import { placementRoutes } from "./routes/placement.js";
 import { practiceRoutes } from "./routes/practice.js";
+import { supportTicketRoutes } from "./routes/support-tickets.js";
 import { speakingRoutes } from "./routes/speaking.js";
 
 /**
@@ -46,6 +47,7 @@ export function createApi(db, options = {}) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const mediaDir = options.mediaDir ?? path.join(root, "data", "content-media");
   router.use("/api/admin", adminContentRoutes(auth, { mediaDir }));
+  router.use("/api/admin", supportTicketRoutes(auth, { admin: true }));
   router.use("/api/admin", adminGuardRoutes(auth));
   router.use("/api", learnerContentRoutes(auth));
   router.use("/api", mediaRoutes(auth, { mediaDir }));
@@ -59,6 +61,7 @@ export function createApi(db, options = {}) {
   }));
   router.use("/api", mockRoutes(auth, options.mocks));
   router.use("/api/account", accountRoutes(auth, { mediaDir }));
+  router.use("/api", supportTicketRoutes(auth));
   router.use("/api", meRoutes(auth));
   router.use("/api", onboardingRoutes(auth));
   router.use("/api", frameRoutes(auth));

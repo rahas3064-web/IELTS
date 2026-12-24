@@ -50,12 +50,15 @@ function Placeholder({ titleKey }: { titleKey: string }) {
 const HomePage = lazy(() => import("@/components/features/bandora/panel/home-page").then(({ HomePage }) => ({ default: HomePage })));
 const LearningPathPage = lazy(() => import("@/components/features/bandora/panel/home/learning-path").then(({ LearningPathPage }) => ({ default: LearningPathPage })));
 
+const SupportTicketsPage = lazy(() => import("@/components/features/bandora/panel/support/support-tickets-page").then(({ SupportTicketsPage }) => ({ default: SupportTicketsPage })));
+
 export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/admin/login" element={<AdminLoginPage />} />
       <Route path="/admin" element={<AdminHome />} />
+      <Route path="/admin/support" element={<Suspense fallback={<CardSkeleton />}><SupportTicketsPage admin /></Suspense>} />
       <Route path="/admin/review" element={<AdminReviewPage />} />
       <Route element={<AuthLayout />}>
         <Route
@@ -108,6 +111,7 @@ export function AppRoutes() {
           <Route path="feedback" element={<UnpublishedSection titleKey="nav.feedback" />} />
           <Route path="progress" element={<UnpublishedSection titleKey="nav.progress" />} />
           <Route path="mock" element={<MockPage />} />
+          <Route path="support" element={<Suspense fallback={<CardSkeleton />}><SupportTicketsPage /></Suspense>} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="subscription" element={<SubscriptionPage />} />
           <Route path="assistant" element={<AssistantPage />} />

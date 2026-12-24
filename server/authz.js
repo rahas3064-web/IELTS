@@ -14,6 +14,7 @@ export const PERMISSIONS = Object.freeze([
   "admins.manage",
   "audit.read",
   "backup.read",
+  "support.manage",
 ]);
 
 /** @type {Readonly<Record<string, readonly string[]>>} */
@@ -21,7 +22,7 @@ const ROLE_PERMISSIONS = Object.freeze({
   super_admin: PERMISSIONS,
   content_manager: Object.freeze(["content.generate", "content.manage"]),
   reviewer: Object.freeze(["content.review"]),
-  support_agent: Object.freeze(["users.read", "finance.read"]),
+  support_agent: Object.freeze(["users.read", "finance.read", "support.manage"]),
 });
 
 /** @param {string} role @returns {readonly string[]} */

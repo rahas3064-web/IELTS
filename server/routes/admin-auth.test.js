@@ -144,7 +144,7 @@ describe("admin permission guards", () => {
     super_admin: PERMISSIONS,
     content_manager: ["content.generate", "content.manage"],
     reviewer: ["content.review"],
-    support_agent: ["users.read", "finance.read"],
+    support_agent: ["users.read", "finance.read", "support.manage"],
   };
 
   it("returns 403 for every permission the role does not have", async () => {

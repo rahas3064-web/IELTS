@@ -117,6 +117,7 @@ export function BandoraFooter() {
             <div style={{ fontFamily: "'Estedad','Vazirmatn',sans-serif", fontWeight: 700, color: "var(--landing-ink)", marginBottom: 12 }}>ارتباط با ما</div>
             <div style={{ display: "grid", gap: 4, fontSize: 15, color: "var(--landing-muted)" }}>
               <a className="bd-footer-link" href="mailto:rahas3064@gmail.com">ایمیل پشتیبانی</a>
+              <Link className="bd-footer-link" href="/app/support">ثبت و پیگیری درخواست پشتیبانی</Link>
             </div>
           </div>
         </div>

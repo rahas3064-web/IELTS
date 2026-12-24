@@ -33,6 +33,7 @@ export function ProfilePage() {
       <section aria-labelledby="profile-help">
         <h3 id="profile-help">{t("profile.help")}</h3>
         <a href={`mailto:${LEGAL_EMAIL}`}>{t("profile.contact")}</a>
+        <div><Link href="/app/support">{t("support.title")}</Link></div>
         <LegalLinks />
       </section>
       <Link href="/app" className="bd-btn bd-btn--outline">{t("section.back")}</Link>

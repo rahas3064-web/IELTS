@@ -5,7 +5,7 @@ import { FullPageSkeleton } from "@/components/features/bandora/panel/ui/states"
 import { api } from "@/src/lib/api-client";
 import { useT } from "@/src/i18n";
 
-type AdminMe = { user: { firstName: string; lastName: string; role: string } };
+type AdminMe = { user: { firstName: string; lastName: string; role: string }; permissions: string[] };
 type MediaFile = { id: string; storageKey: string; onDisk: boolean; downloadPath: string };
 
 const MEDIA_FILE = /^\/api\/admin\/media\/files\/[0-9a-f-]{36}$/i;
@@ -64,6 +64,7 @@ export function AdminHome() {
         <p>{me.user.firstName} {me.user.lastName}</p>
         <p>{t("admin.login.role")}: {me.user.role}</p>
         <Link href="/admin/review" className="bd-btn bd-btn--outline">{t("admin.review.open")}</Link>
+        {me.permissions.includes("support.manage") ? <Link href="/admin/support" className="bd-btn bd-btn--outline">{t("support.inbox")}</Link> : null}
         {me.user.role === "super_admin" ? (
           <>
             <button type="button" className="bd-btn bd-btn--outline" onClick={downloadMediaBackup}>{t("admin.media.download")}</button>
