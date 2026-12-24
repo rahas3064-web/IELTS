@@ -104,6 +104,7 @@ export function BandoraFooter() {
           <div>
             <Logo style={{ display: "inline-block" }} />
             <p style={{ margin: "14px 0 0", color: "var(--landing-muted)", fontSize: 15 }}>{FOOTER_TAG}</p>
+            <div style={{ marginBlockStart: 16 }}><EnamadSeal /></div>
           </div>
           <div>
             <div style={{ fontFamily: "'Estedad','Vazirmatn',sans-serif", fontWeight: 700, color: "var(--landing-ink)", marginBottom: 12 }}>دسترسی سریع</div>
@@ -126,7 +127,6 @@ export function BandoraFooter() {
             <Link className="bd-footer-link" href="/terms">شرایط استفاده</Link>
             <Link className="bd-footer-link" href="/privacy">حریم خصوصی</Link>
           </nav>
-          <EnamadSeal />
           <div style={{ textAlign: "center", font: "14px 'Playfair Display',serif", color: "var(--landing-muted)", direction: "ltr" }}>© 2026 Bandora. All rights reserved.</div>
         </div>
       </div>
