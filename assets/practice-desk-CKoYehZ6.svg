@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 156" fill="none">
+  <defs>
+    <style>#ltr:target { transform: translateX(292px) scaleX(-1); }</style>
+    <linearGradient id="spine" x2="0" y2="1">
+      <stop stop-color="#526C87"/><stop offset=".18" stop-color="#2A3344"/><stop offset=".72" stop-color="#1A2332"/><stop offset="1" stop-color="#141B26"/>
+    </linearGradient>
+    <linearGradient id="linen" x2=".2" y2="1">
+      <stop stop-color="#FBF8F3"/><stop offset=".5" stop-color="#D4C8B8"/><stop offset="1" stop-color="#887F71"/>
+    </linearGradient>
+    <linearGradient id="leaf" x2=".8" y2="1">
+      <stop stop-color="#A4BAA0"/><stop offset=".55" stop-color="#3F5C4B"/><stop offset="1" stop-color="#1A2332"/>
+    </linearGradient>
+    <filter id="soft" x="-60%" y="-150%" width="220%" height="400%"><feGaussianBlur stdDeviation="7"/></filter>
+    <pattern id="pages" width="12" height="3" patternUnits="userSpaceOnUse"><path d="M0 1h12" stroke="#887F71" opacity=".5" stroke-width=".6"/></pattern>
+    <pattern id="cloth" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0l4 4M4 0L0 4" stroke="#F4EFE6" opacity=".08" stroke-width=".6"/></pattern>
+    <g id="sprig">
+      <path d="M0 0C24-21 56-23 84 9Q32 31 0 0Z" fill="url(#leaf)"/>
+      <path d="M0 0Q49-4 84 9Q29 28 0 0" fill="#141B26" opacity=".21"/>
+      <path d="M0 0Q47-4 79 8" stroke="#A4BAA0" opacity=".65"/>
+    </g>
+  </defs>
+  <g opacity=".26" filter="url(#soft)" stroke="#887F71" stroke-width="14"><path d="M215 170 352-22M303 168 440-24M260 22l157 62"/></g>
+  <ellipse cx="176" cy="145" rx="162" ry="9" filter="url(#soft)" fill="#141B26" opacity=".42"/>
+  <g transform="translate(22 106) rotate(1)">
+    <rect width="272" height="39" rx="7" fill="#887F71"/>
+    <rect x="6" y="3" width="264" height="32" rx="4" fill="url(#linen)"/>
+    <rect x="6" y="3" width="264" height="32" rx="4" fill="url(#pages)"/>
+    <rect width="177" height="39" rx="6" fill="url(#leaf)"/>
+    <path d="M16 1v36M20 1v36M157 1v36M161 1v36" stroke="#D4C8B8" opacity=".7"/>
+  </g>
+  <g transform="translate(56 57) rotate(-1)">
+    <rect width="252" height="54" rx="8" fill="url(#spine)"/>
+    <rect width="252" height="54" rx="8" fill="url(#cloth)"/>
+    <path d="M231 2v50M235 2v50M17 2v50M21 2v50" stroke="#D4C8B8" opacity=".7"/>
+    <text id="ltr" x="146" y="38" font-family="Georgia,serif" text-anchor="middle" font-size="32" letter-spacing="3" fill="#E7DFD2">IELTS</text>
+  </g>
+  <path d="M-20 1Q79 28 139 102M51 31Q102 17 157 19M33 21Q73 68 42 152" stroke="#3F5C4B" stroke-width="4"/>
+  <use href="#sprig" transform="translate(46 20) rotate(-23)"/>
+  <use href="#sprig" transform="translate(101 19) rotate(8) scale(.93)"/>
+  <use href="#sprig" transform="translate(89 46) rotate(40) scale(.79)"/>
+  <use href="#sprig" transform="translate(54 31) rotate(67)"/>
+  <use href="#sprig" transform="translate(41 27) rotate(119) scale(1.13)"/>
+  <use href="#sprig" transform="translate(50 83) rotate(99)"/>
+  <use href="#sprig" transform="translate(2 5) rotate(27) scale(1.15)"/>
+</svg>
