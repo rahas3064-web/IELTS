@@ -326,7 +326,13 @@ describe("placement result and plan", () => {
         [attempt.rows[0].id, skill, band],
       );
     }
+    await t.db.query("update placement_skill_attempts set raw_score = 0, max_score = 2 where attempt_id = $1 and skill = 'reading'", [attempt.rows[0].id]);
     const before = await t.db.query("select count(*)::int as n from study_plans where user_id = $1", [userId]);
+    const report = await device.request("GET", "/api/placement/result?view=report");
+    expect(report.status).toBe(200);
+    expect(report.json).toMatchObject({ overall: null, gap: null, target: 6.5, examDate: "2027-03-06" });
+    expect(report.json.skills.find((row) => row.skill === "reading")).toMatchObject({ rawScore: 0, maxScore: 2, band: null, bandEstimate: "unavailable" });
+    expect(report.json.skills.find((row) => row.skill === "speaking")).toMatchObject({ band: null, note: "missing" });
     const result = await device.request("GET", "/api/placement/result");
     expect(result.status).toBe(200);
     expect(result.json.overall).toBe(5.5);

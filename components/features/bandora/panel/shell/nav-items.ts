@@ -55,7 +55,6 @@ export function isNavActive(pathname: string, href: string): boolean {
 }
 
 export function pageTitleKey(pathname: string): string {
-  if (isNavActive(pathname, "/app/placement/result")) return "result.title";
   if (isNavActive(pathname, "/app/placement")) return "nav.placement";
   if (isNavActive(pathname, "/app/notifications")) return "nav.notifications";
   if (isNavActive(pathname, "/app/feedback")) return "nav.feedback";

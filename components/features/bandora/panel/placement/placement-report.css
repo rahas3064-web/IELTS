@@ -1,0 +1,107 @@
+.placement-report {
+  display: grid;
+  gap: clamp(12px, 2vw, 20px);
+  margin-inline: auto;
+  max-inline-size: 1120px;
+}
+.placement-report h2, .placement-report h3 { font-family: Estedad, Vazirmatn, sans-serif; font-weight: 700; margin: 0; }
+[dir="ltr"] .placement-report h2 { font-family: "Playfair Display", Georgia, serif; }
+.placement-report__title { font-size: clamp(28px, 3.2vw, 32px); line-height: 1.45; color: var(--bd-ink); }
+.placement-report__summary, .placement-report__lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: clamp(12px, 2vw, 20px);
+}
+.placement-report__lower { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.placement-report .placement-report__card, .placement-report .placement-report__hero {
+  min-inline-size: 0;
+  border-radius: 12px;
+  padding: clamp(16px, 2.4vw, 26px);
+  color: var(--bd-ink);
+  background: var(--bd-surface);
+  border: 1px solid var(--bd-border);
+  box-shadow: 0 12px 26px -25px #1A2332;
+}
+.placement-report .placement-report__hero {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 7px;
+  position: relative;
+  padding: clamp(20px, 3vw, 32px);
+  background: #1A2332;
+  color: #FFFFFF;
+  border-color: #49627D;
+}
+.placement-report__hero::before, .placement-report__hero::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  border: 1px solid color-mix(in srgb, #A6BCD3 31%, transparent);
+  border-radius: 9px;
+  inset: 5px;
+}
+.placement-report__hero::after { inset: 9px; border-radius: 6px; border-color: color-mix(in srgb, #A6BCD3 15%, transparent); }
+.placement-report__hero svg { color: #A6BCD3; }
+.placement-report__hero h3 { color: #FFFFFF; font-size: clamp(18px, 2.5vw, 24px); }
+.placement-report__overall { font-size: clamp(36px, 5vw, 52px); line-height: 1.15; font-variant-numeric: tabular-nums; }
+.placement-report p { margin: 5px 0 0; color: var(--bd-muted); font-size: 15px; line-height: 1.75; }
+.placement-report__hero p { color: #E8EDF3; }
+.placement-report__card h3 { display: flex; align-items: center; gap: 8px; color: var(--bd-ink); font-size: 17px; }
+.placement-report__card h3 > svg { color: var(--bd-gold-deep); flex: none; }
+.placement-report__facts { margin: 12px 0 0; }
+.placement-report__facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  align-items: baseline;
+  padding: 8px 0;
+  gap: 8px;
+  border-block-start: 1px solid var(--bd-border);
+}
+.placement-report__facts dt { color: var(--bd-muted); font-size: 14px; }
+.placement-report__facts dd { margin: 0; font-size: 14px; color: var(--bd-ink); overflow-wrap: anywhere; }
+.placement-report__facts strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+.placement-report__facts small { display: block; color: var(--bd-muted); }
+.placement-report__skills {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  gap: clamp(10px, 1.8vw, 16px);
+}
+.placement-report .placement-report__skill { padding: clamp(12px, 1.8vw, 20px); }
+.placement-report__skill h3 { gap: 7px; font-size: clamp(14px, 1.5vw, 17px); }
+.placement-report__icon {
+  display: grid;
+  flex: 0 0 30px;
+  place-items: center;
+  block-size: 30px;
+  border: 1px solid var(--bd-border);
+  border-radius: 7px;
+  background: var(--bd-bg);
+  color: var(--bd-gold-deep);
+}
+.placement-report__metric {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  border-block-start: 1px solid var(--bd-border);
+  margin-block-start: 10px;
+  padding-block-start: 8px;
+  color: var(--bd-muted);
+  font-size: 13px;
+  min-block-size: 53px;
+}
+.placement-report__metric strong { color: var(--bd-ink); font-size: 20px; font-variant-numeric: tabular-nums; }
+.placement-report__metric small { font-size: 13px; font-weight: 500; }
+.placement-report__unavailable { font-size: 19px; }
+.placement-report__buttons { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-block-start: 10px; align-items: center; }
+.bd-learner .placement-report .placement-report__action:not(.Mui-disabled) { color: var(--vr-on-primary); background: var(--vr-primary); }
+.bd-learner .placement-report .placement-report__action:not(.Mui-disabled):hover { background: color-mix(in srgb, var(--vr-primary) 87%, var(--bd-ink)); }
+.bd-learner .placement-report .placement-report__back { color: var(--bd-ink); }
+.placement-report .MuiAlert-root { margin-block-start: 8px; }
+@media (max-width: 760px) {
+  .placement-report__skills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .placement-report__summary, .placement-report__lower { grid-template-columns: minmax(0, 1fr); }
+}

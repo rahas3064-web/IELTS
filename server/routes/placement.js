@@ -503,13 +503,55 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
     };
   }
 
+  // This projection belongs to the report. The stored bands still drive the existing plan.
+  async function reportView(result, userId) {
+    const { rows } = await ctx.db.query(
+      `select s.skill, s.raw_score, s.max_score,
+              exists (
+                select 1 from placement_answers a
+                join placement_section_items si on si.item_id = a.item_id
+                join placement_sections ps on ps.id = si.section_id and ps.version_id = attempt.version_id and ps.skill = s.skill
+                where a.skill_attempt_id = s.id and btrim(coalesce(a.answer ->> 'value', '')) <> ''
+              ) as has_response,
+              exists (
+                select 1 from speaking_recordings r
+                join placement_section_items si on si.item_id = r.question_item_id
+                join placement_sections ps on ps.id = si.section_id and ps.version_id = attempt.version_id and ps.skill = s.skill
+                where r.context_type = 'placement' and r.context_id = s.id and r.user_id = $2
+                  and r.score_state = 'scored' and r.band = s.band and r.criteria ? 'PR' and not r.injection
+              ) as has_scored_recording
+       from placement_skill_attempts s
+       join placement_attempts attempt on attempt.id = s.attempt_id
+       where s.attempt_id = $1 and s.status = 'completed'`,
+      [result.attemptId, userId],
+    );
+    const evidence = new Map(rows.map((row) => [row.skill, row]));
+    const skills = result.skills.map((skill) => {
+      const row = evidence.get(skill.skill);
+      const objective = skill.skill === "listening" || skill.skill === "reading";
+      const shown = skill.band != null && Boolean(
+        skill.skill === "writing" ? row?.has_response : skill.skill === "speaking" && row?.has_scored_recording,
+      );
+      return {
+        ...skill,
+        band: shown ? skill.band : null,
+        bandEstimate: shown ? "shown" : "unavailable",
+        note: shown ? skill.note : "missing",
+        rawScore: objective && row?.raw_score != null ? Number(row.raw_score) : null,
+        maxScore: objective && row?.max_score != null ? Number(row.max_score) : null,
+      };
+    });
+    const full = skills.length === SKILL_ORDER.length && skills.every((skill) => skill.bandEstimate === "shown");
+    return { ...result, overall: full ? result.overall : null, gap: full ? result.gap : null, skills };
+  }
+
   router.get(
     "/placement/result",
     auth,
     wrap(async (req, res) => {
       const result = await latestResult(req.user.id, ctx.now());
       if (!result) throw new ApiError(404, "not_found");
-      res.json(result);
+      res.json(req.query.view === "report" ? await reportView(result, req.user.id) : result);
     }),
   );
 

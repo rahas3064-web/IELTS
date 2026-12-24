@@ -60,6 +60,12 @@ describe("isNavActive", () => {
 });
 
 describe("pageTitleKey", () => {
+  it("identifies the report as placement without highlighting a sidebar destination", () => {
+    const path = "/app/placement/result";
+    expect(pageTitleKey(path)).toBe("nav.placement");
+    expect(NAV_ITEMS.some((item) => isNavActive(path, item.href))).toBe(false);
+  });
+
   it("resolves nav pages and the notifications page", () => {
     expect(pageTitleKey("/app")).toBe("nav.dashboard");
     expect(pageTitleKey("/app/mock")).toBe("nav.mock");
