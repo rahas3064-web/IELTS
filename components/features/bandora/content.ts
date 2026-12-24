@@ -25,39 +25,33 @@ export const FREE_FEATURES = copy.free;
 export const PREMIUM_FEATURES = copy.premium;
 
 export const HERO = {
-  kicker: "IELTS Preparation, in one place",
   title: copy.heroTitle,
   body: copy.heroBody,
 };
 
 export const PHILOSOPHY = {
-  kicker: "Our Philosophy",
   title: copy.philosophyTitle,
   body: copy.philosophyBody,
 };
 
 export const FEATURES_HEAD = {
-  kicker: "Core Features",
   title: copy.featuresTitle,
 };
 
 export const HOW_HEAD = {
-  kicker: "How It Works",
   title: copy.howTitle,
 };
 
 export const PRICING_HEAD = {
-  kicker: "Pricing",
   title: copy.pricingTitle,
 };
 
 export const FAQ_HEAD = {
-  kicker: "FAQ",
   title: "سؤالات متداول",
 };
 
 export const FINAL_CTA = copy.finalTitle;
-export const FOOTER_TAG = "آمادگی آیلتس، با یک مسیر مشخص و هدفمند.";
+export const FOOTER_TAG = "تعیین سطح، برنامهٔ مطالعه و تمرین آیلتس";
 export const AI_FEEDBACK = copy.ai;
 
 export function toFa(value: number | string): string {
@@ -69,21 +63,20 @@ export function skillDash(percent: number): string {
 }
 
 const SKILL_ROWS = [
-  ["Listening", 6.5, 72],
-  ["Reading", 6.0, 64],
-  ["Writing", 5.5, 52],
-  ["Speaking", 5.5, 48],
+  ["شنیدن", 6.5, 72],
+  ["خواندن", 6.0, 64],
+  ["نوشتن", 5.5, 52],
+  ["صحبت‌کردن", 5.5, 48],
 ] as const;
 
 export const SKILLS = SKILL_ROWS.map(([name, band, percent]) => ({
   name,
-  band: band.toFixed(1),
+  band: toFa(band.toFixed(1)).replace(".", "٫"),
   dash: skillDash(percent),
 }));
 
 export const FEATURES = copy.features.map((feature) => ({
-  n: toFa(feature.n),
-  en: feature.en,
+  key: feature.key,
   title: feature.title,
   desc: feature.desc,
   d: feature.d,
@@ -93,7 +86,7 @@ export const TASKS = copy.tasks.map((task) => ({
   label: task.label,
   bc: task.done ? "var(--landing-success)" : "var(--landing-border)",
   bg: task.done ? "var(--landing-success)" : "transparent",
-  ic: task.done ? "#fff" : "transparent",
+  ic: task.done ? "var(--landing-paper)" : "transparent",
   fg: task.done ? "var(--landing-muted)" : "var(--landing-ink)",
   td: task.done ? "line-through" : "none",
 }));
@@ -103,9 +96,9 @@ export type Lang = "FA" | "EN";
 export function langColors(lang: Lang) {
   const fa = lang === "FA";
   return {
-    faBg: fa ? "var(--landing-ink)" : "transparent",
+    faBg: fa ? "var(--landing-primary)" : "transparent",
     faFg: fa ? "var(--landing-on-primary)" : "var(--landing-ink)",
-    enBg: fa ? "transparent" : "var(--landing-ink)",
+    enBg: fa ? "transparent" : "var(--landing-primary)",
     enFg: fa ? "var(--landing-ink)" : "var(--landing-on-primary)",
   };
 }
@@ -114,10 +107,12 @@ export function menuIcon(open: boolean): string {
   return open ? "M18 6L6 18M6 6l12 12" : "M4 6h16M4 12h16M4 18h16";
 }
 
+const originalTrustDescriptions = ["نقاط قوت و ضعف خودت رو پیدا کن.", "متناسب با سطح و هدفت مطالعه کن.", "تمرین‌هات رو بهتر و هدفمندتر پیش ببر."];
+
 export function trustViews(mobile: boolean) {
   return TRUST.map((item, index) => ({
     title: item.title,
-    desc: item.desc,
+    desc: originalTrustDescriptions[index],
     d: TRUST_PATHS[index] ?? "",
     bt: mobile && index ? "1px solid var(--landing-border)" : "0",
     bs: !mobile && index ? "1px solid var(--landing-border)" : "0",
@@ -149,16 +144,13 @@ export function stepViews(timeline: Timeline | null) {
     const connected = index < all.length - 1;
     return {
       n: toFa(index + 1),
-      en: step.en,
-      title: step.title,
-      desc: step.desc,
-      pb: connected ? "44px" : "0",
-      line: connected ? "var(--landing-secondary)" : "transparent",
+      title: step,
+      connected,
       fill: (amount * 100).toFixed(1) + "%",
-      bg: on ? "var(--landing-accent)" : "var(--landing-bg)",
-      fg: on ? "var(--landing-ink)" : "var(--landing-primary)",
+      bg: on ? "var(--landing-primary)" : "var(--landing-bg)",
+      fg: on ? "var(--landing-on-primary)" : "var(--landing-primary)",
       sc: on ? "scale(1)" : "scale(.88)",
-      op: on ? 1 : 0.5,
+      op: on ? 1 : 0.9,
     };
   });
 }

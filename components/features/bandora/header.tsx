@@ -1,3 +1,4 @@
+import Link from "@/components/link";
 import type { ComponentProps, CSSProperties } from "react";
 import { FOOTER_TAG, NAV, menuIcon, type Lang } from "@/components/features/bandora/content";
 import { LangToggle, LoginLink, Logo, SignupLink } from "@/components/features/bandora/bits";
@@ -97,7 +98,7 @@ export function BandoraHeader({
 
 export function BandoraFooter() {
   return (
-    <footer data-screen-label="10 Footer" style={{ padding: "72px 24px 32px" }}>
+    <footer data-screen-label="10 Footer" className="bd-landing-footer">
       <div style={{ maxWidth: 1200, margin: "0 auto" }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,240px),1fr))", gap: 48, paddingBottom: 48 }}>
           <div>
@@ -115,13 +116,15 @@ export function BandoraFooter() {
           <div>
             <div style={{ fontFamily: "'Estedad','Vazirmatn',sans-serif", fontWeight: 700, color: "var(--landing-ink)", marginBottom: 12 }}>ارتباط با ما</div>
             <div style={{ display: "grid", gap: 4, fontSize: 15, color: "var(--landing-muted)" }}>
-              <div>ایمیل پشتیبانی: [ایمیل پشتیبانی]</div>
-              <div>اینستاگرام: [آیدی اینستاگرام]</div>
-              <div>تماس با ما: [شماره تماس]</div>
+              <a className="bd-footer-link" href="mailto:rahas3064@gmail.com">ایمیل پشتیبانی</a>
             </div>
           </div>
         </div>
         <div style={{ borderTop: "1px solid var(--landing-border)", paddingTop: 24, display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
+          <nav aria-label="قوانین و حریم خصوصی" style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 20 }}>
+            <Link className="bd-footer-link" href="/terms">شرایط استفاده</Link>
+            <Link className="bd-footer-link" href="/privacy">حریم خصوصی</Link>
+          </nav>
           <EnamadSeal />
           <div style={{ textAlign: "center", font: "14px 'Playfair Display',serif", color: "var(--landing-muted)", direction: "ltr" }}>© 2026 Bandora. All rights reserved.</div>
         </div>

@@ -37,29 +37,27 @@ describe("bandora landing content", () => {
       "71.9 138.2",
       "66.3 138.2",
     ]);
-    expect(SKILLS.map((skill) => skill.band)).toEqual(["6.5", "6.0", "5.5", "5.5"]);
+    expect(SKILLS.map((skill) => skill.band)).toEqual(["۶٫۵", "۶٫۰", "۵٫۵", "۵٫۵"]);
   });
 
-  it("keeps the reference copy, placeholders, and routes", () => {
-    expect(HERO.title).toBe("برای آیلتس آماده شو، اما هوشمندانه‌تر!");
-    expect(HERO.kicker).toBe("IELTS Preparation, in one place");
+  it("uses Persian marketing copy and preserves the entry routes", () => {
+    expect(HERO.title).toBe("آیلتس، با مسیری که برای تو ساخته شده.");
     expect(NAV.map((item) => item.label)).toEqual(["امکانات", "نحوه کار", "تعرفه‌ها", "سؤالات متداول"]);
     expect(NAV.map((item) => item.href)).toEqual(["#features", "#how-it-works", "#pricing", "#faq"]);
-    expect(FREE_FEATURES).toEqual(["Listening، بخش ۱", "Reading، متن ۱", "Writing، تسک ۱", "Speaking، بخش ۱"]);
-    expect(PREMIUM_FEATURES).toEqual(["دسترسی به تمرین‌های بیشتر", "دسترسی گسترده‌تر به مهارت‌ها", "امکانات تکمیلی"]);
-    expect(FEATURES.map((item) => item.n)).toEqual(["۰۱", "۰۲", "۰۳", "۰۴"]);
-    expect(FEATURES.map((item) => item.en)).toEqual(["Placement Test", "Study Plan", "IELTS Practice", "AI Feedback"]);
+    expect(FREE_FEATURES).toEqual(["بخش اولِ تمرین‌های شماره‌دارِ موجود", "تمرین‌های منتخب رایگان"]);
+    expect(PREMIUM_FEATURES).toEqual(["دسترسی به همهٔ بخش‌های تمرین‌های منتشرشده"]);
+    expect(FEATURES.map((item) => item.key)).toEqual(["placement", "plan", "practice", "feedback"]);
     expect(TASKS.map((task) => task.label)).toEqual([
-      "Listening Part 1 · ۲۰ دقیقه",
-      "Vocabulary Review · ۱۰ دقیقه",
-      "Writing Task 1 · ۳۰ دقیقه",
+      "تمرین شنیدن · ۲۰ دقیقه",
+      "مرور واژگان · ۱۰ دقیقه",
+      "تمرین نوشتن · ۳۰ دقیقه",
     ]);
     expect(TASKS[0]?.td).toBe("line-through");
     expect(TASKS[2]?.td).toBe("none");
     expect(TASKS[0]?.fg).toBe("var(--landing-muted)");
     expect(TASKS[2]?.ic).toBe("transparent");
     expect(FAQ).toHaveLength(7);
-    expect(FAQ[0]?.q.startsWith("از کجا بدونم")).toBe(true);
+    expect(FAQ.map(({ q, a }) => q + a).join(" ")).not.toMatch(/[A-Za-z]/);
     expect(CTA).toEqual({
       signup: "/signup",
       login: "/login",
@@ -73,7 +71,7 @@ describe("bandora landing content", () => {
 
   it("switches only the toggle colors", () => {
     expect(langColors("FA")).toEqual({
-      faBg: "var(--landing-ink)",
+      faBg: "var(--landing-primary)",
       faFg: "var(--landing-on-primary)",
       enBg: "transparent",
       enFg: "var(--landing-ink)",
@@ -81,10 +79,10 @@ describe("bandora landing content", () => {
     expect(langColors("EN")).toEqual({
       faBg: "transparent",
       faFg: "var(--landing-ink)",
-      enBg: "var(--landing-ink)",
+      enBg: "var(--landing-primary)",
       enFg: "var(--landing-on-primary)",
     });
-    expect(FEATURES[0]?.title).toBe("از سطح فعلیت شروع کن.");
+    expect(FEATURES[0]?.title).toBe("تعیین سطح");
   });
 
   it("draws trust dividers from the 900px breakpoint", () => {
@@ -105,17 +103,14 @@ describe("bandora landing content", () => {
 
   it("activates only the first step before the timeline exists", () => {
     const steps = stepViews(null);
-    expect(steps.map((step) => step.bg)).toEqual(["var(--landing-accent)", "var(--landing-bg)", "var(--landing-bg)", "var(--landing-bg)", "var(--landing-bg)"]);
-    expect(steps.map((step) => step.fg)).toEqual(["var(--landing-ink)", "var(--landing-primary)", "var(--landing-primary)", "var(--landing-primary)", "var(--landing-primary)"]);
+    expect(steps.map((step) => step.bg)).toEqual(["var(--landing-primary)", "var(--landing-bg)", "var(--landing-bg)", "var(--landing-bg)", "var(--landing-bg)"]);
+    expect(steps.map((step) => step.fg)).toEqual(["var(--landing-on-primary)", "var(--landing-primary)", "var(--landing-primary)", "var(--landing-primary)", "var(--landing-primary)"]);
     expect(steps.map((step) => step.sc)).toEqual(["scale(1)", "scale(.88)", "scale(.88)", "scale(.88)", "scale(.88)"]);
-    expect(steps.map((step) => step.op)).toEqual([1, 0.5, 0.5, 0.5, 0.5]);
+    expect(steps.map((step) => step.op)).toEqual([1, 0.9, 0.9, 0.9, 0.9]);
     expect(steps.map((step) => step.n)).toEqual(["۱", "۲", "۳", "۴", "۵"]);
     expect(steps[0]?.fill).toBe("0.0%");
-    expect(steps[3]?.pb).toBe("44px");
-    expect(steps[4]?.pb).toBe("0");
-    expect(steps[4]?.line).toBe("transparent");
-    expect(steps[0]?.line).toBe("var(--landing-secondary)");
-    expect(STEPS[4]?.en).toBe("Get Feedback & Track Progress");
+    expect(steps.map(({ connected }) => connected)).toEqual([true, true, true, true, false]);
+    expect(STEPS[4]).toBe("تمرین کن و بازخورد بگیر");
   });
 
   it("fills connectors from the viewport line", () => {
@@ -132,7 +127,7 @@ describe("bandora landing content", () => {
     const tl = timelineFromCenters(centers, 250);
     expect(tl.fill[1]).toBeCloseTo(0.25);
     expect(stepViews(tl)[1]?.fill).toBe("25.0%");
-    expect(stepViews(tl)[1]?.bg).toBe("var(--landing-accent)");
+    expect(stepViews(tl)[1]?.bg).toBe("var(--landing-primary)");
     expect(timelineKey(tl)).toBe(timelineKey({ fill: [...tl.fill], active: [...tl.active] }));
     expect(timelineKey(tl)).not.toBe(timelineKey(timelineFromCenters(centers, 100)));
   });

@@ -1,5 +1,5 @@
 import { CTA, FEATURES, FEATURES_HEAD, HOW_HEAD, PHILOSOPHY, stepViews, trustViews, type Timeline } from "@/components/features/bandora/content";
-import { estedad, playfair } from "@/components/features/bandora/bits";
+import { estedad } from "@/components/features/bandora/bits";
 
 export function BandoraTrust({ mobile }: { mobile: boolean }) {
   return (
@@ -26,13 +26,12 @@ export function BandoraPhilosophy() {
     <section id="philosophy" data-screen-label="04 Philosophy" style={{ padding: "112px 24px" }}>
       <div style={{ maxWidth: 1200, margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,420px),1fr))", gap: 72, alignItems: "center" }}>
         <div data-reveal="1">
-          <div style={{ fontFamily: playfair, fontStyle: "italic", color: "var(--landing-primary)", marginBottom: 16, direction: "ltr", textAlign: "right" }}>{PHILOSOPHY.kicker}</div>
           <h2 style={{ fontFamily: estedad, fontWeight: 800, fontSize: "clamp(28px,3.4vw,40px)", lineHeight: 1.5, margin: "0 0 24px", color: "var(--landing-ink)", textWrap: "balance" }}>{PHILOSOPHY.title}</h2>
           <p style={{ margin: "0 0 32px", maxWidth: 520, color: "var(--landing-muted)", textWrap: "pretty" }}>{PHILOSOPHY.body}</p>
-          <a href={CTA.how} className="bd-outline-lift" style={{ display: "inline-block", borderRadius: 4, padding: "12px 28px" }}>با روش Bandora آشنا شو</a>
+          <a href={CTA.how} className="bd-outline-lift" style={{ display: "inline-block", borderRadius: 4, padding: "12px 28px" }}>روش مطالعه در بندورا</a>
         </div>
-        <div data-reveal="1" style={{ direction: "ltr", border: "1px solid var(--landing-border)", borderRadius: 6, padding: "28px 24px 20px", background: "var(--landing-paper)", minWidth: 0 }}>
-          <div style={{ font: "600 13px 'Playfair Display',serif", letterSpacing: ".14em", textTransform: "uppercase", color: "var(--landing-primary)", marginBottom: 12 }}>Progress Path</div>
+        <div data-reveal="1" className="bd-progress-card" style={{ border: "1px solid var(--landing-border)", borderRadius: 6, padding: "28px 24px 20px", background: "var(--landing-paper)", minWidth: 0 }}>
+          <h3 className="bd-progress-title">مسیر آمادگی آیلتس</h3>
           <ProgressPath />
         </div>
       </div>
@@ -42,7 +41,9 @@ export function BandoraPhilosophy() {
 
 function ProgressPath() {
   return (
-    <svg viewBox="0 0 580 380" style={{ width: "100%", height: "auto", display: "block" }}>
+    <svg className="bd-progress-path" viewBox="0 24 580 348" role="img" aria-labelledby="bd-progress-chart-title bd-progress-chart-steps">
+      <title id="bd-progress-chart-title">نمودار پلکانی مسیر آمادگی آیلتس</title>
+      <desc id="bd-progress-chart-steps">تعیین سطح، برنامهٔ مطالعه، تمرین، بازخورد و پیگیری پیشرفت.</desc>
       <g style={{ stroke: "var(--landing-border)", strokeWidth: 1, strokeDasharray: "3 5" }}>
         <line x1="490" y1="330" x2="490" y2="362" />
         <line x1="390" y1="270" x2="390" y2="362" />
@@ -59,12 +60,12 @@ function ProgressPath() {
         <circle cx="190" cy="150" r="8" />
       </g>
       <circle cx="90" cy="90" r="9" style={{ fill: "var(--landing-primary)", stroke: "var(--landing-primary)" }} />
-      <g style={{ font: "500 15px 'Cormorant Garamond',serif", fill: "var(--landing-ink)", textAnchor: "middle", fontStyle: "italic" }}>
-        <text x="490" y="308">Placement</text>
-        <text x="390" y="248">Study Plan</text>
-        <text x="290" y="188">Practice</text>
-        <text x="190" y="128">AI Feedback</text>
-        <text x="90" y="64" style={{ fill: "var(--landing-primary)", fontWeight: 600 }}>Target Band</text>
+      <g className="bd-progress-labels">
+        <text x="480" y="308">تعیین سطح</text>
+        <text x="389" y="248">برنامهٔ مطالعه</text>
+        <text x="290" y="188">تمرین</text>
+        <text x="190" y="128">بازخورد</text>
+        <text x="100" y="64" style={{ fill: "var(--landing-primary)", fontWeight: 600 }}>پیگیری پیشرفت</text>
       </g>
     </svg>
   );
@@ -75,21 +76,18 @@ export function BandoraFeatures() {
     <section id="features" data-screen-label="05 Core Features" style={{ padding: "112px 24px", borderTop: "1px solid var(--landing-border)" }}>
       <div style={{ maxWidth: 1200, margin: "0 auto" }}>
         <div data-reveal="1" style={{ maxWidth: 760, margin: "0 auto 64px", textAlign: "center" }}>
-          <div style={{ fontFamily: playfair, fontStyle: "italic", color: "var(--landing-primary)", marginBottom: 16 }}>{FEATURES_HEAD.kicker}</div>
           <h2 style={{ fontFamily: estedad, fontWeight: 800, fontSize: "clamp(26px,3.2vw,38px)", lineHeight: 1.6, margin: 0, color: "var(--landing-ink)", textWrap: "balance" }}>{FEATURES_HEAD.title}</h2>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,460px),1fr))", gap: 24 }}>
+        <div className="bd-feature-grid">
           {FEATURES.map((feature) => (
-            <article key={feature.en} data-reveal="1" className="bd-feature">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 28 }}>
-                <svg width="34" height="34" viewBox="0 0 24 24" style={{ width: 34, height: 34, color: "var(--landing-ink)", fill: "none", stroke: "currentColor", strokeWidth: 1.3, strokeLinecap: "round", strokeLinejoin: "round" }}>
+            <article key={feature.key} data-reveal="1" className="bd-feature" data-feature={feature.key}>
+              <div className="bd-feature-object" aria-hidden="true">
+                <svg width="35" height="35" viewBox="0 0 24 24">
                   <path d={feature.d} />
                 </svg>
-                <span style={{ fontFamily: playfair, fontSize: 15, color: "var(--landing-primary)", letterSpacing: ".1em" }}>{feature.n}</span>
               </div>
-              <div style={{ fontFamily: playfair, fontStyle: "italic", fontSize: 19, color: "var(--landing-primary)", direction: "ltr", textAlign: "right", marginBottom: 6 }}>{feature.en}</div>
-              <h3 style={{ fontFamily: estedad, fontWeight: 700, fontSize: 22, lineHeight: 1.6, margin: "0 0 12px", color: "var(--landing-ink)" }}>{feature.title}</h3>
-              <p style={{ margin: 0, color: "var(--landing-muted)", fontSize: 16, textWrap: "pretty" }}>{feature.desc}</p>
+              <h3>{feature.title}</h3>
+              <p>{feature.desc}</p>
             </article>
           ))}
         </div>
@@ -103,26 +101,18 @@ export function BandoraHow({ mobile, timeline }: { mobile: boolean; timeline: Ti
     <section id="how-it-works" data-screen-label="06 How It Works" style={{ padding: "112px 24px", borderTop: "1px solid var(--landing-border)" }}>
       <div style={{ maxWidth: 1200, margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,380px),1fr))", gap: 72, alignItems: "start" }}>
         <div data-reveal="1" style={{ position: mobile ? "static" : "sticky", top: 112 }}>
-          <div style={{ fontFamily: playfair, fontStyle: "italic", color: "var(--landing-primary)", marginBottom: 16, direction: "ltr", textAlign: "right" }}>{HOW_HEAD.kicker}</div>
           <h2 style={{ fontFamily: estedad, fontWeight: 800, fontSize: "clamp(26px,3.2vw,38px)", lineHeight: 1.6, margin: 0, color: "var(--landing-ink)", textWrap: "balance" }}>{HOW_HEAD.title}</h2>
         </div>
-        <div>
+        <ol className="bd-roadmap">
           {stepViews(timeline).map((step) => (
-            <div key={step.en} data-reveal="1" style={{ display: "grid", gridTemplateColumns: "44px 1fr", gap: 24, position: "relative", paddingBottom: step.pb }}>
-              <div style={{ position: "relative" }}>
-                <div data-stepdot="1" style={{ width: 44, height: 44, borderRadius: "50%", border: "1px solid var(--landing-primary)", background: step.bg, color: step.fg, display: "grid", placeItems: "center", font: "600 18px 'Playfair Display',serif", position: "relative", zIndex: 1, transition: "background .5s ease,color .5s ease,transform .5s ease", transform: step.sc }}>{step.n}</div>
-                <div style={{ position: "absolute", top: 44, bottom: -4, left: 21.5, width: 1, background: step.line, overflow: "hidden" }}>
-                  <div style={{ width: "100%", height: step.fill, background: "var(--landing-primary)" }} />
-                </div>
-              </div>
-              <div style={{ paddingTop: 2, opacity: step.op, transition: "opacity .5s ease" }}>
-                <div style={{ fontFamily: playfair, fontStyle: "italic", color: "var(--landing-primary)", fontSize: 16, direction: "ltr", textAlign: "right" }}>{step.en}</div>
-                <h3 style={{ fontFamily: estedad, fontWeight: 700, fontSize: 21, lineHeight: 1.6, margin: "2px 0 6px", color: "var(--landing-ink)" }}>{step.title}</h3>
-                <p style={{ margin: 0, color: "var(--landing-muted)", fontSize: 16, textWrap: "pretty" }}>{step.desc}</p>
-              </div>
-            </div>
+            <li key={step.n} className="bd-roadmap-step" data-reveal="1">
+              <span className="bd-roadmap-dot" data-stepdot="1" aria-hidden="true"
+                style={{ background: step.bg, color: step.fg, transform: step.sc }}>{step.n}</span>
+              <h3 style={{ opacity: step.op }}>{step.title}</h3>
+              {step.connected && <span className="bd-roadmap-track" aria-hidden="true"><span style={{ height: step.fill }} /></span>}
+            </li>
           ))}
-        </div>
+        </ol>
       </div>
     </section>
   );
