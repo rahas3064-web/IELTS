@@ -1,6 +1,6 @@
 // Learner registration: user row, optional referral attribution, session and audit
 // row are committed together or not at all.
-import { LEGAL_DOCUMENTS, LEGAL_VERSION } from "../../lib/legal-version.js";
+import { LEGAL_VERSION } from "../../lib/legal-version.js";
 import { audit } from "../core/audit.js";
 import { clientAddress } from "../rate-limit.js";
 import { toPublicUser } from "./me-payload.js";
@@ -19,31 +19,30 @@ async function findReferralCodeId(tx, raw) {
  * @param {ReturnType<import("../auth/context.js").createAuthContext>} ctx
  * @param {import("express").Request} req
  * @param {{phone: string, firstName: string, lastName: string, referralCode?: string,
- *   email?: string|null, passwordHash?: string|null, phoneVerifiedAt?: Date|null, method?: string}} input
- *   `phoneVerifiedAt` omitted means the phone was just verified (OTP). Pass null for password signup.
+ *   locale?: "fa"|"en", consumeGrant: (tx: {query: Function}) => Promise<void>}} input
  */
 export async function registerLearner(ctx, req, {
-  phone, firstName, lastName, referralCode, email = null, passwordHash = null, phoneVerifiedAt, method = "otp",
+  phone, firstName, lastName, referralCode, locale = "fa", consumeGrant,
 }) {
   const at = ctx.now();
-  const verifiedAt = phoneVerifiedAt === undefined ? at : phoneVerifiedAt;
   const ip = clientAddress(req);
   return ctx.db.transaction(async (tx) => {
+    await consumeGrant(tx);
     const { rows } = await tx.query(
-      `insert into users (phone, phone_verified_at, first_name, last_name, email, password_hash)
-       values ($1, $2, $3, $4, $5, $6)
+      `insert into users (phone, phone_verified_at, first_name, last_name, locale)
+       values ($1, $2, $3, $4, $5)
        returning id, phone, first_name, last_name, email, role, locale, status,
          (password_hash is not null) as has_password,
          (phone_verified_at is not null) as phone_verified`,
-      [phone, verifiedAt, firstName, lastName, email, passwordHash],
+      [phone, at, firstName, lastName, locale],
     );
     const row = rows[0];
-    for (const document of LEGAL_DOCUMENTS) {
-      await tx.query(
-        "insert into legal_acceptances (user_id, document, version, accepted_at) values ($1, $2, $3, $4)",
-        [row.id, document, LEGAL_VERSION, at],
-      );
-    }
+    await tx.query("insert into pending_account_completions (user_id) values ($1)", [row.id]);
+    row.completion_required = true;
+    await tx.query(
+      "insert into legal_acceptances (user_id, document, version, accepted_at) values ($1, 'terms', $2, $3)",
+      [row.id, LEGAL_VERSION, at],
+    );
 
     let referral = null;
     if (referralCode !== undefined && referralCode.trim() !== "") {
@@ -68,7 +67,7 @@ export async function registerLearner(ctx, req, {
       targetType: "user",
       targetId: row.id,
       ipHash: ctx.ipHash(req),
-      meta: { phone, method, referralAccepted: referral?.accepted ?? null },
+      meta: { phone, method: "otp", referralAccepted: referral?.accepted ?? null },
     });
     return { user: toPublicUser(row), referral, started };
   });

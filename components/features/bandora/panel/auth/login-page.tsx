@@ -1,65 +1,50 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { readSignupHandoff } from "@/src/auth/signup-handoff";
-import { useT } from "@/src/i18n";
-import { Logo } from "@/components/features/bandora/panel/ui/logo";
-import { PhoneStep } from "@/components/features/bandora/panel/auth/phone-step";
-import { OtpStep } from "@/components/features/bandora/panel/auth/otp-step";
-import { EmailLogin } from "@/components/features/bandora/panel/auth/email-login";
-import { GuestLocaleToggle } from "@/src/auth/guest-locale";
-import { LegalLinks } from "@/components/features/bandora/legal/document";
-import { useSmsOtp } from "@/src/auth/use-sms-otp";
+import { useLocation } from "react-router-dom";
 import Link from "@/components/link";
+import { LegalLinks } from "@/components/features/bandora/legal/document";
+import { Logo } from "@/components/features/bandora/panel/ui/logo";
+import { GuestLocaleToggle } from "@/src/auth/guest-locale";
+import { useSmsOtp } from "@/src/auth/use-sms-otp";
+import { useT } from "@/src/i18n";
+import { AuthSupport, SmsUnavailable } from "./auth-notes";
+import { EmailLogin } from "./email-login";
+import { OtpStep } from "./otp-step";
+import { PhoneStep } from "./phone-step";
 
-type Step =
-  | { name: "phone"; phone: string }
-  | { name: "otp"; phone: string; seconds: number };
-
-/** `/login` is sign-in only. New numbers continue on `/signup`. */
 export function LoginPage() {
-  const { t } = useT();
-  const navigate = useNavigate();
+  const { t, locale } = useT();
+  const { state } = useLocation();
   const smsOtp = useSmsOtp();
-  function continueSignup(signupToken: string, phone: string) {
-    const handoff = readSignupHandoff({ signupToken, phone });
-    if (!handoff) return;
-    navigate("/signup", { state: handoff });
-  }
-  const [method, setMethod] = useState<"otp" | "password">("otp");
-  const [step, setStep] = useState<Step>({ name: "phone", phone: "" });
+  const [useCode, setUseCode] = useState(false);
+  const [phone, setPhone] = useState("");
+  const [seconds, setSeconds] = useState<number | null>(null);
 
   return (
     <main className="bd-auth">
       <GuestLocaleToggle />
       <Logo href="/" />
       <section className="bd-card bd-auth__card" aria-labelledby="login-title">
-        <p className="bd-kicker">{t("login.kicker")}</p>
-        <h1 id="login-title" className="bd-title">{t(method === "password" || smsOtp === false ? "login.password.title" : step.name === "otp" ? "login.otp.title" : "login.title")}</h1>
-        {smsOtp === true ? (
-          <div className="bd-chips" role="group">
-            <button type="button" className="bd-chip" aria-pressed={method === "otp"} onClick={() => setMethod("otp")}>{t("login.method.otp")}</button>
-            <button type="button" className="bd-chip" aria-pressed={method === "password"} onClick={() => setMethod("password")}>{t("login.method.password")}</button>
-          </div>
-        ) : null}
-        {smsOtp === null ? <p className="bd-muted">{t("login.loading")}</p> : null}
-        {smsOtp === false || method === "password" ? <EmailLogin /> : null}
-        {smsOtp === true && method === "otp" && step.name === "phone" ? (
-          <PhoneStep
-            initialPhone={step.phone}
-            onSent={(phone, seconds) => setStep({ name: "otp", phone, seconds })}
-            onUseEmail={() => setMethod("password")}
-            onNeedsProfile={(token, phone) => continueSignup(token, phone)}
-          />
-        ) : null}
-        {smsOtp === true && method === "otp" && step.name === "otp" ? (
-          <OtpStep
-            phone={step.phone}
-            initialSeconds={step.seconds}
-            onChangePhone={() => setStep({ name: "phone", phone: step.phone })}
-            onNeedsProfile={(token) => continueSignup(token, step.phone)}
-          />
-        ) : null}
+        <h1 id="login-title" className="bd-title">{t("login.email.submit")}</h1>
+        {state?.passwordReset === true && !useCode && (
+          <p role="status">{locale === "fa" ? "رمز عبور تغییر کرد. با رمز جدید وارد شوید." : "Your password was changed. Sign in with your new password."}</p>
+        )}
+        {!useCode && <EmailLogin />}
+        {useCode && smsOtp === null && <p role="status">{t("login.loading")}</p>}
+        {useCode && smsOtp === false && <SmsUnavailable />}
+        {useCode && smsOtp === true && (seconds === null ? (
+          <PhoneStep initialPhone={phone} purpose="login" onSent={(number, wait) => { setPhone(number); setSeconds(wait); }} />
+        ) : (
+          <OtpStep phone={phone} purpose="login" initialSeconds={seconds} onChangePhone={() => setSeconds(null)} />
+        ))}
+        <p className="bd-auth__more">
+          <button type="button" className="bd-linkbtn" onClick={() => setUseCode(!useCode)}>
+            {useCode
+              ? locale === "fa" ? "ورود با ایمیل و رمز عبور" : "Sign in with email and password"
+              : locale === "fa" ? "ورود با کد پیامکی" : "Sign in with a one-time code"}
+          </button>
+        </p>
         <p className="bd-auth__more"><Link href="/signup">{t("login.signup.link")}</Link></p>
+        <AuthSupport />
       </section>
       <LegalLinks />
     </main>

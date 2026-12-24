@@ -8,7 +8,7 @@ beforeAll(async () => {
 afterAll(() => t.close());
 beforeEach(() => t.resetLimits());
 
-const requestOtp = (device, phone) => device.request("POST", "/api/auth/otp/request", { body: { phone } });
+const requestOtp = (device, phone, purpose = "login") => device.request("POST", "/api/auth/otp/request", { body: { phone, purpose } });
 
 describe("POST /api/auth/otp/request", () => {
   it("sends a 5-digit code and never reveals whether the phone is registered", async () => {
@@ -104,18 +104,21 @@ describe("POST /api/auth/otp/verify", () => {
   it("validates the code format and accepts Persian digits", async () => {
     const phone = freshPhone();
     const device = t.client();
-    await requestOtp(device, phone);
+    await requestOtp(device, phone, "signup");
     expect((await device.request("POST", "/api/auth/otp/verify", { body: { phone, code: "12" } })).status).toBe(400);
     expect((await device.request("POST", "/api/auth/otp/verify", { body: { phone, code: 12345 } })).status).toBe(400);
     const persian = t.lastCodeFor(phone).replace(/\d/g, (d) => String.fromCharCode(0x06f0 + Number(d)));
-    const res = await device.request("POST", "/api/auth/otp/verify", { body: { phone, code: persian } });
+    const res = await device.request("POST", "/api/auth/otp/verify", { body: { phone, code: persian, purpose: "signup" } });
     expect(res.status).toBe(200);
     expect(res.json.needsProfile).toBe(true);
   });
 
-  it("returns needsProfile + signupToken for a new phone and sets no session", async () => {
+  it("only returns a signup token from a signup code", async () => {
     const device = t.client();
-    const res = await t.loginWithOtp(device, freshPhone());
+    const noAccount = await t.loginWithOtp(device, freshPhone());
+    expect(noAccount.status).toBe(400);
+    expect(noAccount.json.signupToken).toBeUndefined();
+    const res = await t.loginWithOtp(device, freshPhone(), "signup");
     expect(res.status).toBe(200);
     expect(res.json.needsProfile).toBe(true);
     expect(res.json.signupToken).toMatch(/\./);
@@ -126,10 +129,10 @@ describe("POST /api/auth/otp/verify", () => {
   it("a code works once", async () => {
     const phone = freshPhone();
     const device = t.client();
-    await requestOtp(device, phone);
+    await requestOtp(device, phone, "signup");
     const code = t.lastCodeFor(phone);
-    expect((await device.request("POST", "/api/auth/otp/verify", { body: { phone, code } })).status).toBe(200);
-    expect((await device.request("POST", "/api/auth/otp/verify", { body: { phone, code } })).status).toBe(400);
+    expect((await device.request("POST", "/api/auth/otp/verify", { body: { phone, code, purpose: "signup" } })).status).toBe(200);
+    expect((await device.request("POST", "/api/auth/otp/verify", { body: { phone, code, purpose: "signup" } })).status).toBe(400);
   });
 
   it("logs an existing user straight in", async () => {

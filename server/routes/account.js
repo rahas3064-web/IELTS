@@ -51,7 +51,7 @@ export function accountRoutes(ctx, { mediaDir } = {}) {
       return;
     }
     if (otpCode !== undefined) {
-      await ctx.otp.verify({ phone: user.phone, purpose: "login", code: otpCode });
+      await ctx.otp.verify({ phone: user.phone, purpose: "credentials", code: otpCode });
       return;
     }
     throw reauthRequired("reauth_required");

@@ -4,6 +4,8 @@ import Link from "@/components/link";
 import { LandingPage } from "@/components/features/bandora/landing-page";
 import { LoginPage } from "@/components/features/bandora/panel/auth/login-page";
 import { SignupPage } from "@/components/features/bandora/panel/auth/signup-page";
+import { ForgotPasswordPage } from "@/components/features/bandora/panel/auth/forgot-password-page";
+import { CompleteRegistrationPage } from "@/components/features/bandora/panel/auth/complete-registration-page";
 import { CardSkeleton } from "@/components/features/bandora/panel/ui/states";
 import { SoonPage } from "@/components/features/bandora/panel/home/soon-page";
 import { LessonDonePage } from "@/components/features/bandora/panel/home/lesson-done";
@@ -70,6 +72,8 @@ export function AppRoutes() {
           }
         />
         <Route path="/signup" element={<GuestOnly><SignupPage /></GuestOnly>} />
+        <Route path="/forgot-password" element={<GuestOnly><ForgotPasswordPage /></GuestOnly>} />
+        <Route path="/app/complete-registration" element={<RequireAuth accountCompletion><CompleteRegistrationPage /></RequireAuth>} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/refund" element={<RefundPage />} />

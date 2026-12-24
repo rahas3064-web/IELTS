@@ -10,7 +10,7 @@ const localeSchema = v.object({ locale: v.oneOf(["fa", "en"]) });
 /** @param {ReturnType<import("../auth/context.js").createAuthContext>} ctx */
 export function meRoutes(ctx) {
   const router = express.Router();
-  const auth = ctx.requireUser();
+  const auth = ctx.requireUser({ allowIncomplete: true });
 
   router.get(
     "/me",

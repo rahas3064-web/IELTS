@@ -7,17 +7,19 @@ import { formatClock, useT } from "@/src/i18n";
 import { OtpBoxes } from "@/components/features/bandora/panel/auth/otp-boxes";
 import { useCountdown } from "@/components/features/bandora/panel/auth/use-countdown";
 import { resendSeconds } from "@/components/features/bandora/panel/auth/phone-step";
+import { AuthTerms } from "./auth-notes";
 
-type VerifyResult = { user?: unknown; needsProfile?: boolean; signupToken?: string };
+type VerifyResult = { signupToken?: string; recoveryToken?: string };
 
 type OtpStepProps = {
   phone: string;
   initialSeconds: number;
   onChangePhone?: () => void;
-  onNeedsProfile: (signupToken: string) => void;
+  purpose: "login" | "signup" | "recovery" | "verify_phone";
+  onVerified?: (result: VerifyResult) => void | Promise<void>;
 };
 
-export function OtpStep({ phone, initialSeconds, onChangePhone, onNeedsProfile }: OtpStepProps) {
+export function OtpStep({ phone, initialSeconds, onChangePhone, purpose, onVerified }: OtpStepProps) {
   const i18n = useT();
   const { t, locale, digits } = i18n;
   const { refresh } = useAuth();
@@ -35,8 +37,10 @@ export function OtpStep({ phone, initialSeconds, onChangePhone, onNeedsProfile }
     setBusy(true);
     setError(null);
     try {
-      const result = await api.post<VerifyResult>("/api/auth/otp/verify", { phone, code: value });
-      if (result.needsProfile && result.signupToken) onNeedsProfile(result.signupToken);
+      const result = await api.post<VerifyResult>("/api/auth/otp/verify", {
+        phone, code: value, purpose, ...(purpose === "login" ? { acceptedLegal: true } : {}),
+      });
+      if (onVerified) await onVerified(result);
       else await refresh();
     } catch (failure) {
       setError(errorText(failure, i18n));
@@ -50,21 +54,28 @@ export function OtpStep({ phone, initialSeconds, onChangePhone, onNeedsProfile }
   }
 
   async function resend() {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
     setError(null);
     setCode("");
     try {
-      const result = await api.post<{ ok: boolean; resendAfterSec?: number; resendAfter?: number }>("/api/auth/otp/request", { phone });
+      const result = await api.post<{ ok: boolean; resendAfterSec?: number; resendAfter?: number }>("/api/auth/otp/request", { phone, purpose });
       restart(resendSeconds(result));
+      setLocked(false);
       setResetKey((key) => key + 1);
     } catch (failure) {
       if (failure instanceof ApiClientError && failure.retryAfter !== null) restart(failure.retryAfter);
       setError(errorText(failure, i18n));
       setLocked(failure instanceof ApiClientError && failure.code === "otp_locked");
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
     }
   }
 
   return (
-    <div>
+    <form onSubmit={(event) => { event.preventDefault(); if (!locked && code.length === 5) void verify(code); }}>
       <p className="bd-sub" id="otp-sent">
         {t("login.otp.sent")} <span className="bd-num">{digits(phone)}</span>
       </p>
@@ -72,7 +83,6 @@ export function OtpStep({ phone, initialSeconds, onChangePhone, onNeedsProfile }
         <OtpBoxes
           value={code}
           onChange={setCode}
-          onComplete={(value) => void verify(value)}
           disabled={busy || locked}
           invalid={error !== null}
           resetKey={resetKey}
@@ -86,6 +96,11 @@ export function OtpStep({ phone, initialSeconds, onChangePhone, onNeedsProfile }
           </p>
         ) : null}
       </div>
+      {(purpose === "login" || purpose === "signup") && <AuthTerms id="otp-terms" />}
+      <button type="submit" className="bd-btn bd-btn--solid bd-btn--block" disabled={busy || locked || code.length !== 5}
+        aria-describedby={purpose === "login" || purpose === "signup" ? "otp-terms" : undefined}>
+        {locale === "fa" ? "تأیید کد" : "Verify code"}
+      </button>
       <div className="bd-auth__row">
         {remaining > 0 ? (
           <p className="bd-muted" aria-live="off">
@@ -93,15 +108,15 @@ export function OtpStep({ phone, initialSeconds, onChangePhone, onNeedsProfile }
           </p>
         ) : (
           <button type="button" className="bd-linkbtn" onClick={() => void resend()} disabled={busy}>
-            {t("login.otp.resend")}
+            {locale === "fa" ? "ارسال مجدد کد" : "Resend code"}
           </button>
         )}
         {onChangePhone ? (
-          <button type="button" className="bd-linkbtn" onClick={onChangePhone}>
+          <button type="button" className="bd-linkbtn" onClick={onChangePhone} disabled={busy}>
             {t("login.otp.changePhone")}
           </button>
         ) : null}
       </div>
-    </div>
+    </form>
   );
 }

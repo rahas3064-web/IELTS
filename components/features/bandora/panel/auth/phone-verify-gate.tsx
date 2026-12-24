@@ -29,7 +29,7 @@ function VerifyPhone({ phone }: { phone: string }) {
     setBusy(true);
     setError(null);
     try {
-      const result = await api.post<{ ok: boolean; resendAfterSec?: number; resendAfter?: number }>("/api/auth/otp/request", { phone });
+      const result = await api.post<{ ok: boolean; resendAfterSec?: number; resendAfter?: number }>("/api/auth/otp/request", { phone, purpose: "verify_phone" });
       setSeconds(resendSeconds(result));
     } catch (failure) {
       setError(errorText(failure, i18n));
@@ -50,7 +50,7 @@ function VerifyPhone({ phone }: { phone: string }) {
           </button>
         </>
       ) : (
-        <OtpStep phone={phone} initialSeconds={seconds} onNeedsProfile={() => undefined} />
+        <OtpStep phone={phone} initialSeconds={seconds} purpose="verify_phone" />
       )}
     </section>
   );

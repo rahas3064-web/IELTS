@@ -15,7 +15,7 @@ import { smsOtpConfigured } from "../core/env.js";
 
 /**
  * @param {import("../db.js").Database} db
- * @param {{config?: Record<string, any>, sms?: {sendVerify: Function}, now?: () => Date, logger?: any}} [options]
+ * @param {{config?: Record<string, any>, sms?: {sendVerify: Function}, now?: () => Date, logger?: any, testSmsDisabled?: boolean}} [options]
  *   config is the validated env (validateEnv().config)
  */
 export function createAuthContext(db, options = {}) {
@@ -33,6 +33,7 @@ export function createAuthContext(db, options = {}) {
   const pepper = secretFor("OTP_PEPPER");
   const now = options.now ?? (() => new Date());
   const sms = options.sms ?? createSmsSender({ env: config, db, logger: options.logger });
+  const smsOtp = smsOtpConfigured(config);
   const sessions = createSessionService({ db, secret, now });
   const otp = createOtpService({ db, pepper, sms, now });
   const originGuard = createOriginGuard({ appBaseUrl: config.APP_BASE_URL });
@@ -94,7 +95,9 @@ export function createAuthContext(db, options = {}) {
     /** AUTH_DEV_BYPASS: local-only, never true in production (see dev-bypass.js). */
     devBypass: isDevBypassEnabled(config),
     /** True only when SMSIR_API_KEY, SMSIR_LINE_NUMBER and SMSIR_TEMPLATE_OTP are set. */
-    smsOtp: smsOtpConfigured(config),
+    smsOtp,
+    learnerSmsOtp: config.NODE_ENV === "test" && options.testSmsDisabled ? false
+      : smsOtp || (config.NODE_ENV === "test" && Boolean(options.sms)),
     requireUser,
     requireAdmin,
     requirePermission,

@@ -6,17 +6,18 @@ import express from "express";
 import { createMigratedDb } from "../../db/test-helpers.js";
 import { createApi } from "../api.js";
 import { clientPage } from "../client-page.js";
+import { hashPassword } from "../passwords.js";
 import { resetLimits } from "../rate-limit.js";
 
 export const TEST_SECRETS = Object.freeze({ SESSION_SECRET: "s".repeat(48), OTP_PEPPER: "p".repeat(48) });
 
 /**
- * @param {{config?: Record<string, any>, mediaDir?: string,
+ * @param {{config?: Record<string, any>, mediaDir?: string, testSmsDisabled?: boolean,
  *          paymentProvider?: {createCheckout: Function}|((ctx: {db: any, now: () => Date}) => {createCheckout: Function}),
  *          assistant?: {reply?: Function, env?: Record<string, any>}, mocks?: {score?: Function},
  *          speakingStatfs?: Function, speakingUploadMax?: number}} [options]
  */
-export async function createTestApp({ config = {}, mediaDir, paymentProvider, assistant, mocks, speakingStatfs, speakingUploadMax, speakingScore } = {}) {
+export async function createTestApp({ config = {}, mediaDir, testSmsDisabled, paymentProvider, assistant, mocks, speakingStatfs, speakingUploadMax, speakingScore } = {}) {
   const db = await createMigratedDb();
   let time = Date.now();
   const clock = {
@@ -42,7 +43,7 @@ export async function createTestApp({ config = {}, mediaDir, paymentProvider, as
   const provider = typeof paymentProvider === "function"
     ? paymentProvider({ db, now: clock.now, config: resolvedConfig })
     : paymentProvider;
-  app.use(createApi(db, { config: resolvedConfig, sms, now: clock.now, mediaDir, paymentProvider: provider, assistant, mocks, speakingStatfs, speakingUploadMax, speakingScore }));
+  app.use(createApi(db, { config: resolvedConfig, sms, testSmsDisabled, now: clock.now, mediaDir, paymentProvider: provider, assistant, mocks, speakingStatfs, speakingUploadMax, speakingScore }));
   app.use(clientPage({
     sendIndex: (_req, res) => {
       res.status(200).type("html").send("spa-fallback");
@@ -94,19 +95,19 @@ export async function createTestApp({ config = {}, mediaDir, paymentProvider, as
   }
 
   /** Request + verify an OTP for `phone` on `device`; returns the verify response. */
-  async function loginWithOtp(device, phone) {
+  async function loginWithOtp(device, phone, purpose = "login") {
     clock.advance(61);
-    const requested = await device.request("POST", "/api/auth/otp/request", { body: { phone } });
+    const requested = await device.request("POST", "/api/auth/otp/request", { body: { phone, purpose } });
     if (requested.status !== 200) throw new Error(`otp request failed: ${requested.status} ${requested.text}`);
     const { code } = sent.findLast((s) => s.phone === phone);
-    return device.request("POST", "/api/auth/otp/verify", { body: { phone, code } });
+    return device.request("POST", "/api/auth/otp/verify", { body: { phone, code, purpose } });
   }
 
   /** Full sign-up of a new learner on `device`. */
-  async function signUp(device, phone, { firstName = "Sara", lastName = "Ahmadi", referralCode } = {}) {
-    const verified = await loginWithOtp(device, phone);
+  async function signUp(device, phone, { firstName = "Sara", lastName = "Ahmadi", referralCode, pending = false } = {}) {
+    const verified = await loginWithOtp(device, phone, "signup");
     if (!verified.json?.signupToken) throw new Error(`expected signupToken, got ${verified.text}`);
-    return device.request("POST", "/api/auth/register", {
+    const registered = await device.request("POST", "/api/auth/register", {
       body: {
         signupToken: verified.json.signupToken,
         firstName,
@@ -115,6 +116,29 @@ export async function createTestApp({ config = {}, mediaDir, paymentProvider, as
         ...(referralCode ? { referralCode } : {}),
       },
     });
+    // Product regression tests still exercise the legacy phone-only cohort by default.
+    if (!pending && registered.status === 201) {
+      await db.query("delete from pending_account_completions where user_id = $1", [registered.json.user.id]);
+      delete registered.json.user.completionRequired;
+    }
+    return registered;
+  }
+
+  /**
+   * Mark a test account as having finished onboarding and set a password when
+   * it has none. Product tests use this so they stay on the far side of the
+   * entry gate. It does not run against a developer's database.
+   */
+  async function markReady(userId) {
+    const hash = await hashPassword("test-password-1");
+    await db.query("update users set password_hash = coalesce(password_hash, $2) where id = $1", [userId, hash]);
+    await db.query(
+      `insert into learner_profiles (user_id, exam_type, exam_date_precision, daily_minutes, study_days, onboarding_completed_at)
+       values ($1, 'academic', 'unknown', 10, '{0,1,2,3,4}'::smallint[], $2)
+       on conflict (user_id) do update set
+         onboarding_completed_at = coalesce(learner_profiles.onboarding_completed_at, excluded.onboarding_completed_at)`,
+      [userId, clock.now()],
+    );
   }
 
   return {
@@ -125,6 +149,7 @@ export async function createTestApp({ config = {}, mediaDir, paymentProvider, as
     client,
     loginWithOtp,
     signUp,
+    markReady,
     lastCodeFor: (phone) => sent.findLast((s) => s.phone === phone)?.code,
     resetLimits: () => resetLimits(db),
     async close() {

@@ -5,9 +5,7 @@ import { BandoraHeader, BandoraFooter } from "@/components/features/bandora/head
 import { BandoraHero } from "@/components/features/bandora/hero";
 import { BandoraFeatures, BandoraHow, BandoraPhilosophy, BandoraTrust } from "@/components/features/bandora/story";
 import { BandoraFaq, BandoraFinalCta, BandoraPricing } from "@/components/features/bandora/plans";
-import { LandingAuthModal } from "@/components/features/bandora/landing-auth-modal";
 import { useBandoraMotion, useMobileWidth } from "@/components/features/bandora/use-bandora-motion";
-import { api } from "@/src/lib/api-client";
 import "@/components/features/bandora/landing.css";
 import { landingPalette } from "./landing-palette";
 
@@ -31,23 +29,13 @@ export function LandingPage() {
   const [lang, setLang] = useState<Lang>("FA");
   const [open, setOpen] = useState(0);
   const [timeline, setTimeline] = useState<Timeline | null>(null);
-  const [authTab, setAuthTab] = useState<"login" | "signup" | null>(null);
   const navigate = useNavigate();
   const setTimelineState = useCallback((next: Timeline) => setTimeline(next), []);
   useBandoraMotion(rootRef, setTimelineState);
 
-  async function openAuth(tab: "login" | "signup") {
+  function openAuth(tab: "login" | "signup") {
     setMenu(false);
-    try {
-      const options = await api.get<{ smsOtp?: boolean }>("/api/auth/options", { handleAuth: false });
-      if (options?.smsOtp) {
-        navigate(tab === "signup" ? "/signup" : "/login");
-        return;
-      }
-    } catch {
-      // Password signup stays available when the flag cannot be read.
-    }
-    setAuthTab(tab);
+    navigate(tab === "signup" ? "/signup" : "/login");
   }
 
   return (
@@ -62,27 +50,18 @@ export function LandingPage() {
         onToggleMenu={() => setMenu((current) => !current)}
         onCloseMenu={() => setMenu(false)}
         onLang={setLang}
-        onOpenLogin={() => void openAuth("login")}
-        onOpenSignup={() => void openAuth("signup")}
+        onOpenLogin={() => openAuth("login")}
+        onOpenSignup={() => openAuth("signup")}
       />
-      <BandoraHero onSignup={() => void openAuth("signup")} />
+      <BandoraHero onSignup={() => openAuth("signup")} />
       <BandoraTrust mobile={mobile} />
       <BandoraPhilosophy />
       <BandoraFeatures />
       <BandoraHow mobile={mobile} timeline={timeline} />
-      <BandoraPricing onSignup={() => void openAuth("signup")} />
+      <BandoraPricing onSignup={() => openAuth("signup")} />
       <BandoraFaq open={open} onToggle={(index) => setOpen((current) => nextFaq(current, index))} />
-      <BandoraFinalCta onSignup={() => void openAuth("signup")} />
+      <BandoraFinalCta onSignup={() => openAuth("signup")} />
       <BandoraFooter />
-      {authTab ? (
-        <LandingAuthModal
-          tab={authTab}
-          lang={lang}
-          mobile={mobile}
-          onTab={setAuthTab}
-          onClose={() => setAuthTab(null)}
-        />
-      ) : null}
     </div>
   );
 }

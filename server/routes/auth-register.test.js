@@ -15,7 +15,7 @@ const register = (device, signupToken, extra = {}) =>
   });
 
 async function verifiedToken(phone) {
-  const res = await t.loginWithOtp(t.client(), phone);
+  const res = await t.loginWithOtp(t.client(), phone, "signup");
   return res.json.signupToken;
 }
 
@@ -23,7 +23,7 @@ describe("POST /api/auth/register", () => {
   it("creates a verified user, trims names and starts a session", async () => {
     const phone = freshPhone();
     const device = t.client();
-    const token = (await t.loginWithOtp(device, phone)).json.signupToken;
+    const token = (await t.loginWithOtp(device, phone, "signup")).json.signupToken;
     const res = await register(device, token, { firstName: "  Sara ", lastName: " Ahmadi  " });
     expect(res.status).toBe(201);
     expect(res.json.user).toMatchObject({ firstName: "Sara", lastName: "Ahmadi", phone, role: "learner", locale: "fa" });
@@ -48,6 +48,13 @@ describe("POST /api/auth/register", () => {
     expect((await t.db.query("select 1 from users where first_name = 'x'")).rows).toHaveLength(0);
   });
 
+  it("uses the chosen signup language in the completion session", async () => {
+    const device = t.client();
+    const token = await verifiedToken(freshPhone());
+    expect((await register(device, token, { locale: "en" })).status).toBe(201);
+    expect((await device.request("GET", "/api/me")).json.user).toMatchObject({ locale: "en", completionRequired: true });
+  });
+
   it("rejects forged, garbage and expired signup tokens", async () => {
     const phone = freshPhone();
     const token = await verifiedToken(phone);
@@ -65,13 +72,14 @@ describe("POST /api/auth/register", () => {
     expect((await t.db.query("select 1 from users where phone = $1", [phone])).rows).toHaveLength(0);
   });
 
-  it("answers 409 conflict when the phone already has an account", async () => {
+  it("rejects a spent grant and prevents a duplicate account with a new grant", async () => {
     const phone = freshPhone();
     const token = await verifiedToken(phone);
     expect((await register(t.client(), token)).status).toBe(201);
     const second = await register(t.client(), token);
-    expect(second.status).toBe(409);
-    expect(second.json.error.code).toBe("conflict");
+    expect(second.status).toBe(400);
+    const anotherToken = await verifiedToken(phone);
+    expect((await register(t.client(), anotherToken)).status).toBe(409);
   });
 
   it("attributes a valid referral code", async () => {
@@ -114,7 +122,7 @@ describe("POST /api/auth/register", () => {
   it("refuses registration without the legal acceptance and stores the current version with it", async () => {
     const phone = freshPhone();
     const device = t.client();
-    const token = (await t.loginWithOtp(device, phone)).json.signupToken;
+    const token = (await t.loginWithOtp(device, phone, "signup")).json.signupToken;
     const refused = await device.request("POST", "/api/auth/register", {
       body: { signupToken: token, firstName: "Sara", lastName: "Ahmadi", acceptedLegal: false },
     });
@@ -125,13 +133,11 @@ describe("POST /api/auth/register", () => {
     const created = await register(device, token);
     expect(created.status).toBe(201);
     const { rows } = await t.db.query(
-      "select document, version from legal_acceptances where user_id = $1 order by document",
+      "select document, version, accepted_at from legal_acceptances where user_id = $1 order by document",
       [created.json.user.id],
     );
     expect(rows).toEqual([
-      { document: "privacy", version: "legal-2026-11-18" },
-      { document: "refund", version: "legal-2026-11-18" },
-      { document: "terms", version: "legal-2026-11-18" },
+      { document: "terms", version: "legal-2026-11-18", accepted_at: expect.any(Date) },
     ]);
   });
 

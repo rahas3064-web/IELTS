@@ -45,7 +45,8 @@ describe("no HTTP route creates or promotes an admin", () => {
 
   it("answers 404 for every plausible path, anonymous or signed in, for every method", async () => {
     const signedIn = t.client();
-    await t.signUp(signedIn, freshPhone());
+    const signed = await t.signUp(signedIn, freshPhone());
+    await t.markReady(signed.json.user.id);
     for (const device of [t.client(), signedIn]) {
       for (const path of paths) {
         for (const method of ["GET", "POST", "PUT", "PATCH", "DELETE"]) {
@@ -59,7 +60,7 @@ describe("no HTTP route creates or promotes an admin", () => {
   it("ignores a role field smuggled into register / onboarding / locale bodies", async () => {
     const phone = freshPhone();
     const device = t.client();
-    const verified = await t.loginWithOtp(device, phone);
+    const verified = await t.loginWithOtp(device, phone, "signup");
     const res = await device.request("POST", "/api/auth/register", {
       body: { signupToken: verified.json.signupToken, firstName: "A", lastName: "B", acceptedLegal: true, role: "super_admin", status: "active" },
     });

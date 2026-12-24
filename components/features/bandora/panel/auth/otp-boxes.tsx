@@ -15,7 +15,7 @@ type OtpBoxesProps = {
   value: string;
   onChange: (value: string) => void;
   /** Called once when the fifth digit lands. */
-  onComplete: (code: string) => void;
+  onComplete?: (code: string) => void;
   disabled?: boolean;
   invalid?: boolean;
   /** Changing this puts focus back on the first box (after a wrong code). */
@@ -46,7 +46,7 @@ export function OtpBoxes({ value, onChange, onComplete, disabled, invalid, reset
     const after = codeOf(update.digits);
     onChange(after);
     refs.current[update.focus]?.focus();
-    if (after.length === OTP_LENGTH && before.length < OTP_LENGTH) onComplete(after);
+    if (after.length === OTP_LENGTH && before.length < OTP_LENGTH) onComplete?.(after);
   }
 
   function onKeyDown(index: number, event: KeyboardEvent<HTMLInputElement>) {

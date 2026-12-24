@@ -75,7 +75,9 @@ describe("cookie flags", () => {
   });
 
   it("is Secure in production", async () => {
-    const prod = await createTestApp({ config: { NODE_ENV: "production", APP_BASE_URL: "https://bandora.example" } });
+    const prod = await createTestApp({
+      config: { NODE_ENV: "production", APP_BASE_URL: "https://bandora.example", SMSIR_API_KEY: "test", SMSIR_LINE_NUMBER: "1", SMSIR_TEMPLATE_OTP: "2" },
+    });
     try {
       const res = await prod.signUp(prod.client(), freshPhone());
       const line = res.setCookies.find((c) => c.startsWith("bd_session="));

@@ -29,7 +29,7 @@ export function SetPasswordDialog() {
     if (!me) return;
     setError(null);
     try {
-      await api.post("/api/auth/otp/request", { phone: me.user.phone });
+      await api.post("/api/auth/otp/request", { phone: me.user.phone, purpose: "credentials" });
       setCodeSent(true);
     } catch (failure) {
       setError(errorText(failure, i18n));

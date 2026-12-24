@@ -98,9 +98,9 @@ export function createSessionService({ db, secret, now = () => new Date() }) {
     /**
      * Resolve the session behind a request or throw the right ApiError.
      * @param {string|undefined} cookieHeader
-     * @param {{kind?: 'learner'|'admin', allowPendingDeletion?: boolean}} [options]
+     * @param {{kind?: 'learner'|'admin', allowPendingDeletion?: boolean, allowIncomplete?: boolean}} [options]
      */
-    async authenticate(cookieHeader, { kind = "learner", allowPendingDeletion = false } = {}) {
+    async authenticate(cookieHeader, { kind = "learner", allowPendingDeletion = false, allowIncomplete = false } = {}) {
       const cookieName = kind === "admin" ? ADMIN_SESSION_COOKIE : SESSION_COOKIE;
       const token = unsignValue(secret, parseCookies(cookieHeader)[cookieName]);
       if (!token) throw new ApiError(401, "unauthenticated");
@@ -108,7 +108,8 @@ export function createSessionService({ db, secret, now = () => new Date() }) {
         `select s.id as session_id, s.kind, s.expires_at, s.last_seen_at, s.revoked_at, s.revoked_reason,
                 u.id, u.phone, u.first_name, u.last_name, u.email, u.role, u.locale, u.status,
                 (u.password_hash is not null) as has_password,
-                (u.phone_verified_at is not null) as phone_verified
+                (u.phone_verified_at is not null) as phone_verified,
+                exists (select 1 from pending_account_completions c where c.user_id = u.id) as completion_required
          from sessions s join users u on u.id = s.user_id
          where s.token_hash = $1`,
         [sha256Hex(token)],
@@ -127,6 +128,13 @@ export function createSessionService({ db, secret, now = () => new Date() }) {
       if (new Date(row.expires_at) <= at) throw new ApiError(401, "unauthenticated");
       if (row.status === "pending_deletion" && !allowPendingDeletion) {
         throw new ApiError(401, "unauthenticated", { details: { reason: "pending_deletion" } });
+      }
+      if (row.completion_required && !allowIncomplete) {
+        throw new ApiError(403, "forbidden", {
+          fa: "برای ادامه، ثبت‌نام را کامل کنید.",
+          en: "Complete your registration to continue.",
+          details: { reason: "registration_required" },
+        });
       }
 
       const policy = SESSION_POLICY[kind];
@@ -151,6 +159,7 @@ export function createSessionService({ db, secret, now = () => new Date() }) {
           email: row.email,
           hasPassword: row.has_password,
           phoneVerified: Boolean(row.phone_verified),
+          ...(row.completion_required ? { completionRequired: true } : {}),
           role: row.role,
           locale: row.locale,
           status: row.status,

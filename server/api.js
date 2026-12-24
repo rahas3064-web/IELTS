@@ -27,7 +27,7 @@ import { speakingRoutes } from "./routes/speaking.js";
  * paths return the uniform error shape; every other path falls through to the SPA.
  * @param {import("./db.js").Database} db
  * @param {{config?: Record<string, any>, sms?: {sendVerify: Function}, now?: () => Date, logger?: any,
- *          paymentProvider?: {createCheckout: Function}, assistant?: {reply?: Function, env?: Record<string, any>}, mocks?: {score?: Function}}} [options]
+ *          testSmsDisabled?: boolean, paymentProvider?: {createCheckout: Function}, assistant?: {reply?: Function, env?: Record<string, any>}, mocks?: {score?: Function}}} [options]
  *   config is the validated environment (validateEnv().config); the rest is for tests.
  *   Checkout refuses with payment_unavailable until options.paymentProvider is set.
  */

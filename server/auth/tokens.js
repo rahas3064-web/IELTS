@@ -47,7 +47,7 @@ export function unsignValue(secret, signed) {
  * @param {{phone: string, now: Date, ttlMs: number}} input
  */
 export function issueSignupToken(secret, { phone, now, ttlMs }) {
-  const body = Buffer.from(JSON.stringify({ p: phone, e: now.getTime() + ttlMs })).toString("base64url");
+  const body = Buffer.from(JSON.stringify({ p: phone, e: now.getTime() + ttlMs, jti: newSessionToken() })).toString("base64url");
   return `${body}.${hmacBase64Url(subKey(secret, "signup"), body)}`;
 }
 

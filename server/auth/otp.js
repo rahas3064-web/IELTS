@@ -62,8 +62,8 @@ export function createOtpService({ db, pepper, sms, now = () => new Date() }) {
     if (until) throw lockedError(until, at);
   }
 
-  async function assertResendAllowed(phone, purpose, at, resendSec) {
-    const { rows } = await db.query(
+  async function assertResendAllowed(phone, purpose, at, resendSec, executor = db) {
+    const { rows } = await executor.query(
       "select max(last_sent_at) as last_sent_at from otp_codes where phone = $1 and purpose = $2",
       [phone, purpose],
     );
@@ -85,12 +85,15 @@ export function createOtpService({ db, pepper, sms, now = () => new Date() }) {
       const settings = await loadSettings(db);
       await assertNotLocked(phone, purpose, at);
       await assertResendAllowed(phone, purpose, at, settings.resendSec);
-      await enforceLimit(db, bucketKey("phone", `${purpose}:${phone}`), PHONE_LIMIT.max, PHONE_LIMIT.windowSec);
+      const phoneBucket = bucketKey("phone", `${purpose}:${phone}`);
+      await enforceLimit(db, phoneBucket, PHONE_LIMIT.max, PHONE_LIMIT.windowSec);
       await enforceLimit(db, bucketKey("ip", String(ip)), IP_LIMIT.max, IP_LIMIT.windowSec);
 
       const code = generateCode(settings.length);
       const expiresAt = new Date(at.getTime() + settings.ttlSec * 1000);
       const codeId = await db.transaction(async (tx) => {
+        await tx.query("select window_start from rate_limits where bucket = $1 order by window_start desc limit 1 for update", [phoneBucket]);
+        await assertResendAllowed(phone, purpose, at, settings.resendSec, tx);
         // Only the newest code may work: older live ones are expired, never "consumed".
         await tx.query(
           "update otp_codes set expires_at = $3 where phone = $1 and purpose = $2 and consumed_at is null and expires_at > $3",

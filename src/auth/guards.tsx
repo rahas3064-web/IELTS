@@ -11,9 +11,10 @@ type RequireAuthProps = {
    * `incomplete`: the wizard itself; finished users are sent to /app.
    */
   onboarding?: "complete" | "incomplete";
+  accountCompletion?: boolean;
 };
 
-export function RequireAuth({ children, onboarding = "complete" }: RequireAuthProps) {
+export function RequireAuth({ children, onboarding = "complete", accountCompletion = false }: RequireAuthProps) {
   const { status, me, loggedOut, justOnboarded } = useAuth();
   const location = useLocation();
   if (status === "loading") return <FullPageSkeleton />;
@@ -23,6 +24,10 @@ export function RequireAuth({ children, onboarding = "complete" }: RequireAuthPr
     const here = `${location.pathname}${location.search}${location.hash}`;
     return <Navigate to={loggedOut ? "/login" : loginHref(here)} replace />;
   }
+  if (me.user.completionRequired) {
+    return accountCompletion ? <>{children}</> : <Navigate to="/app/complete-registration" replace />;
+  }
+  if (accountCompletion) return <Navigate to={me.onboarding.completed ? "/app" : "/app/onboarding"} replace />;
   if (onboarding === "complete" && !me.onboarding.completed) return <Navigate to="/app/onboarding" replace />;
   // The password dialog lives on /app. Placement and the rest of the panel stay
   // closed until that password exists. Accounts that already have one are unchanged.
@@ -40,9 +45,9 @@ export function RequireAuth({ children, onboarding = "complete" }: RequireAuthPr
 
 /** /login for visitors only: a signed-in user goes on to `?next=` (or /app). */
 export function GuestOnly({ children }: { children: ReactNode }) {
-  const { status } = useAuth();
+  const { status, me } = useAuth();
   const [params] = useSearchParams();
   if (status === "loading") return <FullPageSkeleton />;
-  if (status === "authed") return <Navigate to={safeNext(params.get("next"))} replace />;
+  if (status === "authed") return <Navigate to={me?.user.completionRequired ? "/app/complete-registration" : safeNext(params.get("next"))} replace />;
   return <>{children}</>;
 }
