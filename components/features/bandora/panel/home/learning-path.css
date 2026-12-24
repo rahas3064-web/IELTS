@@ -6,7 +6,7 @@
 }
 [data-bandora-mui="dark"] .lp-page .lp-focus { background: var(--vr-dark-raised); color: var(--vr-ink); }
 .lp-focus-copy { display: grid; gap: 6px; min-inline-size: 0; }
-.lp-focus-copy h2 { overflow-wrap: anywhere; }
+.lp-page .lp-focus .lp-focus-copy h2 { color: inherit; overflow-wrap: anywhere; }
 .lp-page .lp-focus :is(.lp-meta, .lp-kicker, .lp-focus-note) { color: var(--vr-mist); }
 .lp-focus-note { grid-column: 1 / -1; margin: 0; font-size: .9rem; }
 .lp-focus .lp-focus-action .MuiButton-contained { color: var(--vr-navy); background: var(--vr-paper); min-block-size: 44px; }

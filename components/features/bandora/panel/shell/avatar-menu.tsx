@@ -7,7 +7,7 @@ import { LocaleSwitch } from "@/components/features/bandora/panel/shell/locale-s
 import { usePopover } from "@/components/features/bandora/panel/shell/use-popover";
 import { displayName } from "@/server/auth/full-name.js";
 
-export function AvatarMenu() {
+export function AvatarMenu({ silhouette = false }: { silhouette?: boolean }) {
   const { t } = useT();
   const { me } = useAuth();
   const popover = usePopover();
@@ -26,7 +26,9 @@ export function AvatarMenu() {
         aria-controls={popover.open ? panelId : undefined}
         onClick={popover.toggle}
       >
-        {initial || <BdIcon name="person" size={24} />}
+        {silhouette ? <svg viewBox="0 0 24 24" width="25" height="25" fill="currentColor" aria-hidden="true" data-avatar-silhouette>
+          <circle cx="12" cy="8" r="4" /><path d="M4 21v-2a8 8 0 0 1 16 0v2Z" />
+        </svg> : initial || <BdIcon name="person" size={24} />}
       </button>
       {popover.open ? (
         <div className="bd-pop bd-pop--narrow" id={panelId} role="region" aria-label={t("account.menu")}>
