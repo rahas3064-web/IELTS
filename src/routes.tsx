@@ -93,6 +93,7 @@ export function AppRoutes() {
             </RequireAuth>
           }
         />
+        <Route path="/app/placement" element={<RequireAuth><PlacementPage /></RequireAuth>} />
         <Route
           path="/app"
           element={
@@ -108,7 +109,6 @@ export function AppRoutes() {
           <Route path="lessons/:nodeId/done" element={<LessonDonePage />} />
           <Route path="lessons/:nodeId" element={<LessonStubPage />} />
           <Route path="notifications" element={<NotificationsPage />} />
-          <Route path="placement" element={<PlacementPage />} />
           <Route path="placement/result" element={<PlacementResultPage />} />
           <Route path="plan" element={<PlanPage />} />
           <Route path="practice" element={<PracticePage />} />

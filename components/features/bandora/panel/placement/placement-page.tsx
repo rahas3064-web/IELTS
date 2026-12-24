@@ -1,253 +1,343 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Radio } from "@mui/material";
+import { Check, Circle, Clock3, X } from "lucide-react";
 import Link from "@/components/link";
 import { api } from "@/src/lib/api-client";
 import { errorText } from "@/src/lib/error-message";
 import { formatClock, useT } from "@/src/i18n";
-import { BdIcon } from "@/components/features/bandora/panel/icons/bd-icon";
-import { useRecorder } from "@/components/features/bandora/panel/speaking/use-recorder";
+import { BandoraThemeProvider } from "@/src/design-system/provider";
+import { createAnswerQueue, countWords, type Answer } from "./placement-answers";
+import { playerCopy } from "./placement-player-copy";
+import { PlacementListening, PlacementSpeaking } from "./placement-player-media";
+import "./placement-player.css";
 
 type SkillName = "listening" | "reading" | "writing" | "speaking";
 type Mode = "quick" | "full";
-type Skill = {
-  skill: SkillName;
-  status: string;
-  timeLimitSec: number;
-  deadlineAt: string | null;
-  audioStarted: boolean;
-};
-type Stem = { prompt?: string; promptEn?: string; script?: string; passage?: string; options?: string[]; cue?: string };
-type Item = { id: string; stem: Stem; audioId: string | null; savedValue?: string };
+type Skill = { skill: SkillName; status: string; deadlineAt: string | null; audioStarted: boolean };
+type Item = { id: string; stem: { prompt?: string; promptEn?: string; script?: string; passage?: string; options?: string[]; cue?: string }; audioId: string | null; savedValue?: string };
+type Section = { attemptId: string; active: SkillName; mode: Mode | null; items: Item[]; deadline: number; audioStarted: boolean };
+const order: SkillName[] = ["listening", "reading", "writing", "speaking"];
+const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
-const ORDER: SkillName[] = ["listening", "reading", "writing", "speaking"];
-const WAVE = [8, 16, 22, 12, 26, 14, 20, 10, 18, 24, 12, 8];
-
-function wordsIn(text: string) {
-  const trimmed = text.trim();
-  return trimmed ? trimmed.split(/\s+/).length : 0;
-}
-
-function PlayOnce({
-  src,
-  script,
-  locked,
-  onPlay,
-}: {
-  src: string | null;
-  script?: string;
-  locked: boolean;
-  onPlay: () => void;
-}) {
-  const { t } = useT();
-  const audio = useRef<HTMLAudioElement>(null);
-  const [open, setOpen] = useState(false);
-  function play() {
-    if (locked || open) return;
-    setOpen(true);
-    onPlay();
-    void audio.current?.play().catch(() => undefined);
-  }
-  return (
-    <div className="bd-player">
-      <div className="bd-wave" aria-hidden="true">
-        {WAVE.map((height, index) => <i key={index} style={{ height }} />)}
-      </div>
-      {src ? <audio ref={audio} src={src} preload="auto" /> : null}
-      {open && !src && script ? <p className="bd-test__en">{script}</p> : null}
-      <button type="button" className="bd-btn bd-btn--solid bd-btn--block" disabled={locked || open} onClick={play}>
-        <BdIcon name="play-once" size={22} />
-        {locked || open ? t("placement.played") : t("placement.playOnce")}
-      </button>
-    </div>
-  );
-}
-
-function SpeakBox({
-  mode,
-  cue,
-  onRecorded,
-}: {
-  mode: Mode | null;
-  cue?: string;
-  onRecorded: () => void;
-}) {
-  const { t, n } = useT();
-  const full = mode !== "quick";
-  const [prep, setPrep] = useState(full ? 60 : 0);
-  const recorder = useRecorder(full ? 2 : 1);
-  const sent = useRef(false);
-  useEffect(() => {
-    if (prep <= 0) return undefined;
-    const id = window.setTimeout(() => setPrep((left) => left - 1), 1000);
-    return () => window.clearTimeout(id);
-  }, [prep]);
-  useEffect(() => {
-    if (recorder.phase === "ready" && !sent.current) {
-      sent.current = true;
-      onRecorded();
-    }
-  }, [recorder.phase, onRecorded]);
-  return (
-    <div className="bd-stack">
-      {full && cue ? <p className="bd-cue">{cue}</p> : null}
-      <p className="bd-test__meta">{full ? (prep > 0 ? t("placement.cuePrep") : t("placement.cueTalk")) : t("placement.quickSpeak")}</p>
-      {prep > 0 ? <p className="bd-test__clock">{n(prep)}</p> : null}
-      {prep === 0 ? (
-        <button type="button" className="bd-btn bd-btn--solid bd-mic" onClick={() => void (recorder.phase === "recording" ? recorder.stop() : recorder.start())}>
-          <BdIcon name="mic" size={22} />
-        </button>
-      ) : null}
-    </div>
-  );
-}
-
-/** `/app/placement`: one skill at a time, Quick or Full clocks, play-once listening. */
 export function PlacementPage() {
+  return <div className="bd-learner" data-palette="cool"><BandoraThemeProvider><PlacementPlayer /></BandoraThemeProvider></div>;
+}
+
+function PlacementPlayer() {
   const i18n = useT();
-  const { t, digits } = i18n;
+  const { t, locale, digits } = i18n;
+  const c = playerCopy[locale];
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const requested = params.get("mode") === "quick" || params.get("mode") === "full" ? params.get("mode") as Mode : null;
-  const [attemptId, setAttemptId] = useState<string | null>(null);
-  const [mode, setMode] = useState<Mode | null>(requested);
+  const [params, setParams] = useSearchParams();
+  const requested = params.get("mode");
+  const explicit = params.get("attempt");
+  const id = useRef(explicit && uuid.test(explicit) ? explicit : null);
+  const started = useRef(false);
+  const working = useRef(false);
+  const questionTitle = useRef<HTMLHeadingElement>(null);
+  const queue = useRef<ReturnType<typeof createAnswerQueue> | null>(null);
   const [skills, setSkills] = useState<Skill[]>([]);
-  const [active, setActive] = useState<SkillName | null>(null);
-  const [items, setItems] = useState<Item[]>([]);
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [deadline, setDeadline] = useState<number | null>(null);
-  const [left, setLeft] = useState(0);
-  const [played, setPlayed] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const booted = useRef(false);
+  const [section, setSection] = useState<Section | null>(null);
+  const [finished, setFinished] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<unknown>(null);
+  const [dialog, setDialog] = useState<"finish" | "exit" | null>(null);
+  const [answers, setAnswers] = useState<Record<string, Answer>>({});
+  const [index, setIndex] = useState(0);
+  const [visited, setVisited] = useState<number[]>([0]);
+  const [localClips, setLocalClips] = useState<Record<string, { hasAudio: boolean; busy: boolean }>>({});
+  const [now, setNow] = useState(Date.now);
+  const [audioConsumed, setAudioConsumed] = useState(false);
 
-  async function refresh(id: string) {
-    const body = await api.get<{ skills: Skill[]; mode: Mode | null }>(`/api/placement/attempts/${id}`);
-    setSkills(body.skills);
-    if (body.mode) setMode(body.mode);
-    return body.skills;
+  const localAudio = Object.values(localClips).some((clip) => clip.hasAudio || clip.busy);
+  const micBusy = Object.values(localClips).some((clip) => clip.busy);
+  const hasPending = Object.values(answers).some((a) => a.state === "pending");
+  const hasFailed = Object.values(answers).some((a) => a.state === "failed");
+  const answered = Object.values(answers).filter((a) => a.saved.trim() !== "").length;
+  const remaining = section ? Math.max(0, Math.ceil((section.deadline - now) / 1000)) : null;
+  const item = section?.items[index];
+  const lastSkill = section?.active === "speaking";
+
+  function route(attempt: string) { return "/api/placement/attempts/" + attempt; }
+
+  async function load() {
+    if (explicit && !id.current) throw new Error("Invalid placement reference");
+    if (!id.current) {
+      const current = await api.get<{ attempt: { id: string } | null }>("/api/placement/current");
+      const nextId = current.attempt?.id ?? (await api.post<{ attemptId: string }>("/api/placement/attempts",
+        requested === "quick" || requested === "full" ? { mode: requested } : {})).attemptId;
+      id.current = nextId;
+      setParams((previous) => {
+        const updated = new URLSearchParams(previous);
+        updated.set("attempt", nextId);
+        return updated;
+      }, { replace: true });
+    }
+    const attemptId = id.current;
+    const detail = await api.get<{ skills: Skill[]; mode: Mode | null; status: string }>(route(attemptId));
+    setSkills(detail.skills);
+    const open = order.map((name) => detail.skills.find((row) => row.skill === name)).find((row) => row?.status === "in_progress")
+      ?? order.map((name) => detail.skills.find((row) => row.skill === name)).find((row) => row && row.status !== "completed");
+    if (detail.status === "completed" || (!open && detail.skills.length && detail.skills.every((row) => row.status === "completed"))) {
+      setFinished(true);
+      setSection(null);
+      return;
+    }
+    if (!open) throw new Error("Missing placement sections");
+    const path = route(attemptId) + "/skills/" + open.skill;
+    const started = open.deadlineAt ? { deadlineAt: open.deadlineAt } : await api.post<{ deadlineAt: string }>(path + "/start");
+    const { items } = await api.get<{ items: Item[] }>(path);
+    const deadline = new Date(started.deadlineAt).getTime();
+    if (!Number.isFinite(deadline)) throw new Error("Invalid placement deadline");
+    if (!items.length) throw new Error("Missing placement questions");
+    queue.current?.close();
+    const next = createAnswerQueue(Object.fromEntries(items.map((entry) => [entry.id, entry.savedValue ?? ""])),
+      (itemId, value) => api.put(path + "/answers", { itemId, value }), setAnswers);
+    queue.current = next;
+    setAnswers(next.snapshot());
+    setNow(Date.now());
+    setAudioConsumed(open.audioStarted);
+    setLocalClips({});
+    setVisited([0]);
+    setIndex(0);
+    setFinished(false);
+    setSection({ attemptId, active: open.skill, mode: detail.mode, items, deadline, audioStarted: open.audioStarted });
   }
 
-  async function openSkill(id: string, skill: SkillName, known?: Skill) {
-    const started = await api.post<{ deadlineAt: string }>(`/api/placement/attempts/${id}/skills/${skill}/start`);
-    const body = await api.get<{ items: Item[] }>(`/api/placement/attempts/${id}/skills/${skill}`);
-    setActive(skill);
-    setItems(body.items);
-    setPlayed(Boolean(known?.audioStarted));
-    setValues(Object.fromEntries(body.items.map((item) => [item.id, item.savedValue ?? ""])));
-    setDeadline(new Date(known?.deadlineAt ?? started.deadlineAt).getTime());
+  async function resume() {
+    if (working.current) return;
+    working.current = true;
+    setBusy(true);
+    setProblem(null);
+    try { await load(); }
+    catch (failure) { setProblem(failure); }
+    finally { working.current = false; setBusy(false); }
   }
 
   useEffect(() => {
-    if (booted.current) return;
-    booted.current = true;
-    void (async () => {
-      try {
-        const current = await api.get<{ attempt: { id: string } | null }>("/api/placement/current");
-        const created = current.attempt
-          ? { attemptId: current.attempt.id }
-          : await api.post<{ attemptId: string }>("/api/placement/attempts", requested ? { mode: requested } : {});
-        setAttemptId(created.attemptId);
-        const rows = await refresh(created.attemptId);
-        const open = rows.find((row) => row.status === "in_progress");
-        const next = open ?? rows.find((row) => row.status !== "completed");
-        if (next) await openSkill(created.attemptId, next.skill, next.status === "in_progress" ? next : undefined);
-      } catch (caught) {
-        setError(errorText(caught, i18n));
-      }
-    })();
-  }, [i18n, requested]);
+    if (started.current) return;
+    started.current = true;
+    void resume();
+  // Initial route intent is consumed once. The canonical attempt URL is updated in place.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => () => queue.current?.close(), []);
 
   useEffect(() => {
-    if (!deadline) return undefined;
-    const tick = () => setLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
-    tick();
-    const id = window.setInterval(tick, 1000);
-    return () => window.clearInterval(id);
-  }, [deadline]);
+    if (!section) return;
+    questionTitle.current?.focus();
+    const timer = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(timer);
+  }, [section]);
 
-  async function save(itemId: string, value: string) {
-    if (!attemptId || !active) return;
-    setValues((current) => ({ ...current, [itemId]: value }));
-    await api.put(`/api/placement/attempts/${attemptId}/skills/${active}/answers`, { itemId, value });
-  }
+  useEffect(() => {
+    if (!hasPending && !hasFailed && !localAudio) return;
+    function warn(event: BeforeUnloadEvent) { event.preventDefault(); event.returnValue = ""; }
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [hasPending, hasFailed, localAudio]);
 
-  async function playAudio() {
-    if (!attemptId || played) return;
-    setPlayed(true);
-    await api.post(`/api/placement/attempts/${attemptId}/listening/audio`);
-  }
-
-  async function complete() {
-    if (!attemptId || !active) return;
-    setError(null);
+  async function beginListening() {
+    if (!section || audioConsumed || busy) return false;
     try {
-      await api.post(`/api/placement/attempts/${attemptId}/skills/${active}/complete`);
-      const rows = await refresh(attemptId);
-      const next = ORDER.map((skill) => rows.find((row) => row.skill === skill)).find((row) => row && row.status !== "completed");
-      if (!next) {
-        setActive(null);
-        setItems([]);
-        return;
-      }
-      await openSkill(attemptId, next.skill);
-    } catch (caught) {
-      setError(errorText(caught, i18n));
+      const response = await api.post<{ firstPlay: boolean }>(route(section.attemptId) + "/listening/audio");
+      setAudioConsumed(true);
+      return response.firstPlay;
+    } catch (failure) {
+      // A transport failure can occur after the server has committed the play-once marker.
+      setAudioConsumed(true);
+      throw failure;
     }
   }
 
-  const index = Math.max(0, ORDER.indexOf(active ?? "listening"));
-  const done = skills.filter((row) => row.status === "completed").length;
-  const clip = items.find((row) => row.audioId) ?? items[0];
+  function move(next: number) {
+    if (!section || busy || micBusy || next < 0 || next >= section.items.length || next === index) return;
+    queue.current?.flush();
+    setIndex(next);
+    setVisited((seen) => seen.includes(next) ? seen : [...seen, next]);
+    requestAnimationFrame(() => questionTitle.current?.focus({ preventScroll: true }));
+  }
 
+  async function finishSection() {
+    if (!section || working.current || micBusy || hasPending || hasFailed) return;
+    working.current = true;
+    setBusy(true);
+    setProblem(null);
+    setDialog(null);
+    try {
+      const path = route(section.attemptId);
+      const latest = await api.get<{ skills: Skill[] }>(path);
+      if (latest.skills.some((row) => row.skill === section.active && row.status === "in_progress")) {
+        await api.post(path + "/skills/" + section.active + "/complete");
+      }
+      queue.current?.close();
+      setSection(null);
+      await load();
+    } catch (failure) {
+      setProblem(failure);
+    } finally { working.current = false; setBusy(false); }
+  }
+
+  function exit() {
+    if (busy) return;
+    queue.current?.close();
+    setDialog(null);
+    navigate("/app", { replace: true });
+  }
+
+  function recordState(itemId: string, hasAudio: boolean, busy: boolean) {
+    setLocalClips((old) => old[itemId]?.busy === busy && old[itemId]?.hasAudio === hasAudio ? old : { ...old, [itemId]: { hasAudio, busy } });
+  }
+
+  const clip = section?.items.find((entry) => entry.audioId);
+  const transcript = section?.items.find((entry) => entry.stem.script)?.stem.script;
+  const saveLabel = hasFailed ? c.failed : hasPending ? c.pending : answered ? c.saved : c.noAnswer;
+  const selectedSkill = section?.active;
   return (
-    <section className="bd-test">
-      <header className="bd-test__bar">
-        <button type="button" className="bd-test__close" aria-label={t("placement.close")} onClick={() => navigate("/app")}>
-          <BdIcon name="close" />
-        </button>
-        <h1 className="bd-test__skill">{active ? t(`placement.skill.${active}`) : t("placementIntro.title")}</h1>
-        <p className="bd-test__clock">{formatClock(left, i18n.locale)}</p>
+    <Box component="main" className="placement-player" sx={(theme) => ({
+      "--player-bg": theme.palette.background.default, "--player-paper": theme.palette.background.paper,
+      "--player-text": theme.palette.text.primary, "--player-muted": theme.palette.text.secondary,
+      "--player-border": theme.palette.divider, "--player-primary": theme.palette.primary.main,
+      "--player-on-primary": theme.palette.primary.contrastText,
+    })}>
+      <header className="placement-header">
+        <div className="placement-header__inner">
+          <span className="placement-wordmark" dir="ltr">bandora<span>.</span></span>
+          <ol className="placement-skills" aria-label={c.title}>
+            {order.map((name) => {
+              const done = skills.some((skill) => skill.skill === name && skill.status === "completed");
+              return <li key={name} data-active={name === selectedSkill} aria-current={name === selectedSkill ? "step" : undefined}>
+                {done ? <Check size={15} aria-hidden /> : <Circle size={12} aria-hidden />}
+                <span>{t("placement.skill." + name)}</span>{done ? <span className="bd-sr"> · {t("placement.done")}</span> : null}
+              </li>;
+            })}
+          </ol>
+          <div className="placement-header__actions">
+            {remaining !== null ? <span className="placement-time" aria-label={c.remaining}><Clock3 size={15} aria-hidden /><bdi>{formatClock(remaining, locale)}</bdi></span> : null}
+            <Button color="inherit" disabled={busy || micBusy} aria-label={c.exit} onClick={() => finished ? exit() : setDialog("exit")}><X size={18} aria-hidden /><span>{c.exit}</span></Button>
+          </div>
+        </div>
       </header>
-      <div className="bd-test__track" role="progressbar" aria-valuemin={0} aria-valuemax={ORDER.length} aria-valuenow={done}>
-        <div className="bd-test__fill" style={{ width: `${((done + (active ? 1 : 0)) / ORDER.length) * 100}%` }} />
-      </div>
-      <p className="bd-test__meta">{t("placement.progress", { n: index + 1, total: ORDER.length })}</p>
-      {error ? <p className="bd-error" role="alert">{error}</p> : null}
-      {active === "listening" && items.length ? (
-        <article className="bd-card bd-test__card">
-          <PlayOnce src={clip?.audioId ? `/api/media/${clip.audioId}` : null} script={items.find((row) => row.stem.script)?.stem.script} locked={played} onPlay={() => void playAudio()} />
-        </article>
-      ) : null}
-      {items.map((item) => (
-        <article key={item.id} className="bd-card bd-test__card">
-          {item.stem.passage ? <p>{item.stem.passage}</p> : null}
-          {item.stem.promptEn ? <p className="bd-test__en" dir="ltr">{item.stem.promptEn}</p> : item.stem.prompt ? <p>{item.stem.prompt}</p> : null}
-          {active === "writing" ? <p className="bd-test__meta">{mode === "quick" ? t("placement.writingQuick") : t("placement.writingFull")}</p> : null}
-          {item.stem.options ? (
-            <div className="bd-choices">
-              {item.stem.options.map((option) => (
-                <label key={option} className="bd-choice">
-                  <input type="radio" className="bd-sr" name={item.id} checked={values[item.id] === option} onChange={() => void save(item.id, option)} />
-                  <span className="bd-choice__title" dir="ltr">{option}</span>
-                </label>
-              ))}
+
+      <div className="placement-main">
+        {problem ? <Alert severity="error" action={!section ? <Button onClick={() => void resume()}>{c.retry}</Button> : undefined}>{errorText(problem, i18n)}</Alert> : null}
+        {!section && !finished && !problem ? <p role="status">{t("state.loading")}</p> : null}
+        {finished ? (
+          <Paper className="placement-completion placement-surface" variant="outlined">
+            <Check size={30} aria-hidden /><h1>{c.done}</h1><p>{c.doneBody}</p>
+            <Button component={Link} href="/app/placement/result" variant="contained">{t("placement.seeResult")}</Button>
+          </Paper>
+        ) : null}
+        {section && item ? (
+          <>
+            {remaining === 0 ? <Alert severity="info" role="status">{c.expired}</Alert> : null}
+            {selectedSkill === "listening" ? <PlacementListening key={section.attemptId} source={clip?.audioId ? "/api/media/" + clip.audioId : null}
+              transcript={transcript} consumed={audioConsumed} begin={beginListening} /> : null}
+            <div className="placement-question-layout" data-skill={selectedSkill}>
+              <Paper component="section" className="placement-question placement-surface" variant="outlined">
+                <h1 className="placement-question__number" ref={questionTitle} tabIndex={-1}>{c.question} {digits(index + 1)} <span>/ {digits(section.items.length)}</span></h1>
+                <p className="placement-prompt placement-english" dir={item.stem.promptEn ? "ltr" : "auto"} lang={item.stem.promptEn ? "en" : undefined}>{item.stem.promptEn ?? item.stem.prompt}</p>
+                {item.stem.options?.length ? (
+                  <fieldset className="placement-options">
+                    <legend className="bd-sr">{c.answer}</legend>
+                    {item.stem.options.map((option, ordinal) => (
+                      <label key={ordinal} data-selected={answers[item.id]?.value === option}>
+                        <Radio size="small" name={item.id} checked={answers[item.id]?.value === option} disabled={busy}
+                          onChange={() => queue.current?.write(item.id, option)} />
+                        <span dir="auto">{option}</span>
+                      </label>
+                    ))}
+                  </fieldset>
+                ) : null}
+                {!item.stem.options?.length && (selectedSkill === "listening" || selectedSkill === "reading") ? (
+                  <div className="placement-editor"><label htmlFor="placement-short-answer">{c.answer}</label>
+                    <input id="placement-short-answer" className="bd-input" dir="auto" maxLength={8000} disabled={busy}
+                      value={answers[item.id]?.value ?? ""} onChange={(event) => queue.current?.write(item.id, event.target.value, 350)}
+                      onBlur={() => queue.current?.flush()} /></div>
+                ) : null}
+                {selectedSkill === "writing" ? (
+                  <div className="placement-editor">
+                    <label htmlFor="placement-written-answer">{c.answer}</label>
+                    <textarea id="placement-written-answer" dir="ltr" lang="en" maxLength={8000} spellCheck={false} autoCorrect="off" autoCapitalize="off"
+                      disabled={busy} value={answers[item.id]?.value ?? ""}
+                      onChange={(event) => queue.current?.write(item.id, event.target.value, 350)} onBlur={() => queue.current?.flush()} />
+                    <p>{t("placement.words", { n: countWords(answers[item.id]?.value ?? "") })}</p>
+                  </div>
+                ) : null}
+                {selectedSkill === "speaking" ? (
+                  <>
+                    {section.mode !== "quick" && item.stem.cue ? <p className="placement-english" dir="ltr" lang="en">{item.stem.cue}</p> : null}
+                    {visited.map((visitedIndex) => {
+                      const entry = section.items[visitedIndex];
+                      return <PlacementSpeaking key={entry.id} show={visitedIndex === index} full={section.mode !== "quick"}
+                        savedMarker={answers[entry.id]?.saved === "recorded"}
+                        onRecorded={() => queue.current?.write(entry.id, "recorded")}
+                        onDiscarded={() => queue.current?.write(entry.id, "")}
+                        onLocal={(hasAudio, busy) => recordState(entry.id, hasAudio, busy)} />;
+                    })}
+                  </>
+                ) : null}
+              </Paper>
+              {selectedSkill === "reading" && item.stem.passage ? (
+                <Paper component="section" className="placement-passage placement-surface" variant="outlined" aria-labelledby="placement-reading-title">
+                  <h2 id="placement-reading-title">{c.passage}</h2><p className="placement-english" dir="ltr" lang="en">{item.stem.passage}</p>
+                </Paper>
+              ) : null}
+              <Paper component="nav" className="placement-navigator placement-surface" variant="outlined" aria-label={c.questions}>
+                <h2>{c.questions}</h2>
+                <div>
+                  {section.items.map((entry, pos) => {
+                    const answer = answers[entry.id];
+                    const state = answer?.state === "pending" ? "pending" : answer?.state === "failed" ? "failed"
+                      : answer?.saved.trim() ? "answered" : "unanswered";
+                    return <Button key={entry.id} variant={index === pos ? "contained" : "outlined"} data-answer={state}
+                      aria-current={index === pos ? "step" : undefined} aria-label={c.question + " " + digits(pos + 1) + " · " + c[state]}
+                      disabled={busy || micBusy} onClick={() => move(pos)}>{digits(pos + 1)}</Button>;
+                  })}
+                </div>
+              </Paper>
             </div>
-          ) : null}
-          {active === "writing" ? (
-            <>
-              <textarea className="bd-input" dir="ltr" value={values[item.id] ?? ""} onChange={(event) => void save(item.id, event.target.value)} />
-              <p className="bd-test__meta">{t("placement.words", { n: digits(wordsIn(values[item.id] ?? "")) })}</p>
-            </>
-          ) : null}
-          {active === "speaking" ? <SpeakBox mode={mode} cue={item.stem.cue} onRecorded={() => void save(item.id, "recorded")} /> : null}
-        </article>
-      ))}
-      {!active && attemptId ? <Link href="/app/placement/result" className="bd-btn bd-btn--solid bd-btn--block">{t("placement.seeResult")}</Link> : null}
-      {active ? (
-        <button type="button" className="bd-btn bd-btn--solid bd-btn--block" onClick={() => void complete()}>
-          {t("placement.finishSkill")}
-        </button>
+          </>
+        ) : null}
+      </div>
+      {section && item ? (
+        <footer className="placement-footer">
+          <div className="placement-footer__inner">
+            <Button variant="outlined" disabled={index === 0 || busy || micBusy} onClick={() => move(index - 1)}>{c.previous}</Button>
+            <div className="placement-save"><span role="status">{saveLabel}</span>{hasFailed ? <Button onClick={() => queue.current?.retry()}>{c.retry}</Button> : null}</div>
+            <Button variant="contained" disabled={busy || micBusy} onClick={() => {
+              if (index + 1 < section.items.length) move(index + 1);
+              else { queue.current?.flush(); setDialog("finish"); }
+            }}>{index + 1 < section.items.length ? c.next : lastSkill ? c.finish : c.section}</Button>
+          </div>
+        </footer>
       ) : null}
-    </section>
+      <Dialog open={dialog !== null} onClose={() => setDialog(null)} aria-labelledby="placement-dialog-title"
+        slotProps={{ paper: { className: "placement-dialog-paper", sx: (theme) => ({
+          "--player-primary": theme.palette.primary.main, "--player-on-primary": theme.palette.primary.contrastText,
+          "--player-text": theme.palette.text.primary,
+        }) } }}>
+        <DialogTitle id="placement-dialog-title">{dialog === "exit" ? c.exitTitle : lastSkill ? c.finishTestTitle : c.finishTitle}</DialogTitle>
+        <DialogContent>
+          {dialog === "exit" ? (
+            <><p>{c.exitClock}</p>{hasPending || hasFailed ? <p>{c.exitPending}</p> : null}{localAudio ? <p>{c.exitRecording}</p> : null}</>
+          ) : (
+            <><p>{c.unansweredCount} · <strong>{digits(Math.max(0, (section?.items.length ?? 0) - answered))}</strong></p><p>{c.noReturn}</p>
+            {localAudio ? <p>{c.finishRecording}</p> : null}
+            {hasPending ? <p role="status">{c.waitSaved}</p> : null}
+            {hasFailed ? <Alert severity="warning" action={<Button onClick={() => queue.current?.retry()}>{c.retry}</Button>}>{c.retrySaved}</Alert> : null}</>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button autoFocus onClick={() => setDialog(null)}>{c.stay}</Button>
+          <Button variant="contained" disabled={dialog === "finish" && (hasPending || hasFailed || busy)}
+            onClick={() => dialog === "exit" ? exit() : void finishSection()}>
+            {dialog === "exit" ? c.exit : lastSkill ? c.finish : c.section}
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </Box>
   );
 }

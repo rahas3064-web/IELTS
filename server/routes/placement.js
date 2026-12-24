@@ -258,19 +258,22 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
       }
       const items = await ctx.db.query(
         `select i.id, i.skill, i.exam_type, i.question_type, i.part_no, i.stem, i.is_free, i.audio_id, i.passage_id,
-                i.answer_key, a.answer, a.is_correct
+                i.answer_key, a.answer, a.is_correct, passage.body as published_passage
          from placement_section_items psi
          join placement_sections s on s.id = psi.section_id
          join content_items i on i.id = psi.item_id
+         left join content_passages passage on passage.id = i.passage_id and passage.skill = 'reading'
+           and passage.exam_type in ($4, 'both') and passage.status = 'published' and not passage.is_dev_fixture
          left join placement_answers a on a.skill_attempt_id = $2 and a.item_id = i.id
          where s.version_id = $1 and s.skill = $3 and i.status = 'published' and not i.is_dev_fixture
          order by psi.sort`,
-        [attempt.version_id, row.id, req.params.skill],
+        [attempt.version_id, row.id, req.params.skill, attempt.exam_type],
       );
       const reveal = row.status === "completed";
       res.json({
         items: items.rows.map((item) => {
           const shown = learnerItem(item, reveal);
+          if (item.skill === "reading" && item.published_passage) shown.stem = { ...shown.stem, passage: item.published_passage };
           shown.savedValue = item.answer?.value ?? "";
           if (req.params.skill === "listening" && row.audio_started_at) shown.audioId = null;
           return shown;
@@ -314,11 +317,17 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
       const attempt = await loadAttempt(req.user.id, req.params.id);
       if (!attempt) throw new ApiError(404, "not_found");
       const { rows } = await ctx.db.query(
-        `update placement_skill_attempts set audio_started_at = coalesce(audio_started_at, $2)
-         where attempt_id = $1 and skill = 'listening' returning audio_started_at`,
+        `update placement_skill_attempts set audio_started_at = $2
+         where attempt_id = $1 and skill = 'listening' and status = 'in_progress'
+           and audio_started_at is null returning audio_started_at`,
         [attempt.id, ctx.now()],
       );
-      res.json({ started: true, at: rows[0]?.audio_started_at ?? null });
+      const saved = rows[0] ?? (await ctx.db.query(
+        "select audio_started_at from placement_skill_attempts where attempt_id = $1 and skill = 'listening'",
+        [attempt.id],
+      )).rows[0];
+      if (!saved?.audio_started_at) throw new ApiError(409, "conflict");
+      res.json({ started: true, at: saved.audio_started_at, firstPlay: rows.length === 1 });
     }),
   );
 

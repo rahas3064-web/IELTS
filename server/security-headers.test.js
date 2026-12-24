@@ -14,6 +14,7 @@ const PRODUCTION_CSP = [
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
   `img-src 'self' data: blob: ${ENAMAD_IMG_ORIGIN}`,
+  "media-src 'self' blob:",
   "connect-src 'self'",
   "frame-ancestors 'none'",
   "base-uri 'self'",
@@ -36,9 +37,10 @@ function listen(app) {
 }
 
 describe("production content security policy", () => {
-  it("allows the eNamad seal image and leaves every other directive unchanged", () => {
+  it("allows the eNamad image and local recording playback without opening other resource types", () => {
     expect(CONTENT_SECURITY_POLICY).toBe(PRODUCTION_CSP);
     expect(directive(CONTENT_SECURITY_POLICY, "img-src")).toBe(`img-src 'self' data: blob: ${ENAMAD_IMG_ORIGIN}`);
+    expect(directive(CONTENT_SECURITY_POLICY, "media-src")).toBe("media-src 'self' blob:");
     expect(CONTENT_SECURITY_POLICY).not.toContain("*");
     expect(directive(CONTENT_SECURITY_POLICY, "script-src")).toBe("script-src 'self'");
     expect(directive(CONTENT_SECURITY_POLICY, "connect-src")).toBe("connect-src 'self'");

@@ -49,6 +49,22 @@ describe("placement and practice gates", () => {
     for (const item of reading.json.items) {
       expect(item.stem.options.map((option) => option.toLowerCase())).toEqual(["true", "false", "not given"]);
     }
+    const { rows: [passage] } = await t.db.query(
+      `insert into content_passages (skill, exam_type, title, body, word_count, status, reviewed_at)
+       values ('reading','academic','Test passage','A published passage for this item.',6,'published',now()) returning id`,
+    );
+    const firstItem = reading.json.items[0];
+    try {
+      await t.db.query("update content_items set passage_id = $1 where id = $2", [passage.id, firstItem.id]);
+      const attached = await device.request("GET", `/api/placement/attempts/${id}/skills/reading`);
+      expect(attached.json.items[0].stem.passage).toBe("A published passage for this item.");
+      await t.db.query("update content_passages set status = 'draft' where id = $1", [passage.id]);
+      const unavailable = await device.request("GET", `/api/placement/attempts/${id}/skills/reading`);
+      expect(unavailable.json.items[0].stem.passage).toBe(firstItem.stem.passage);
+    } finally {
+      await t.db.query("update content_items set passage_id = null where id = $1", [firstItem.id]);
+    }
+
     const keys = await t.db.query(
       `select stem->>'prompt' as prompt, answer_key->>'correct' as correct
        from content_items where question_type = 'placement_tfng' and exam_type = 'academic'`,
@@ -196,9 +212,10 @@ describe("placement runner", () => {
       expect(fullView.json.mode).toBe("full");
       expect(fullView.json.skills.map((row) => row.timeLimitSec)).toEqual([12 * 60, 16 * 60]);
 
-      expect((await quick.device.request("POST", `/api/placement/attempts/${id}/listening/audio`)).status).toBe(200);
+      const first = await quick.device.request("POST", `/api/placement/attempts/${id}/listening/audio`);
+      expect(first.json.firstPlay).toBe(true);
       const again = await quick.device.request("POST", `/api/placement/attempts/${id}/listening/audio`);
-      expect(again.json.started).toBe(true);
+      expect(again.json).toMatchObject({ started: true, firstPlay: false, at: first.json.at });
       const hidden = await quick.device.request("GET", `/api/placement/attempts/${id}/skills/listening`);
       expect(hidden.json.items.every((item) => item.audioId == null)).toBe(true);
       const current = await quick.device.request("GET", "/api/placement/current");
