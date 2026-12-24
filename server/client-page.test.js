@@ -9,7 +9,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 describe("client routes", () => {
   it("allows the public pages and the panels, and refuses an unknown path", () => {
-    for (const route of ["/", "/login", "/signup", "/terms", "/privacy", "/refund", "/app", "/app/practice", "/admin", "/admin/review"]) {
+    for (const route of ["/", "/login", "/signup", "/forgot-password", "/terms", "/privacy", "/refund", "/app", "/app/practice", "/admin", "/admin/review"]) {
       expect(isClientRoute(route)).toBe(true);
     }
     expect(isClientRoute("/nope")).toBe(false);
@@ -55,6 +55,9 @@ describe("client page", () => {
 
       const admin = await fetch(`${app.base}/admin`);
       expect(admin.headers.get("x-robots-tag")).toBe("noindex");
+
+      const recovery = await fetch(`${app.base}/forgot-password`);
+      expect(recovery.status).toBe(200);
 
       const legal = await fetch(`${app.base}/terms`);
       expect(legal.status).toBe(200);

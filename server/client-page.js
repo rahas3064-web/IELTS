@@ -1,6 +1,6 @@
 // Which GET/HEAD paths receive the SPA document. Anything else is a real 404,
 // except dev asset URLs that Vite still has to serve.
-const EXACT = new Set(["/", "/login", "/signup", "/terms", "/privacy", "/refund"]);
+const EXACT = new Set(["/", "/login", "/signup", "/forgot-password", "/terms", "/privacy", "/refund"]);
 
 function normalize(pathname) {
   if (typeof pathname !== "string" || !pathname.startsWith("/") || pathname.startsWith("//")) return "";
