@@ -91,10 +91,10 @@ export const FEATURES = copy.features.map((feature) => ({
 
 export const TASKS = copy.tasks.map((task) => ({
   label: task.label,
-  bc: task.done ? "#4E7B62" : "#CBBF9F",
-  bg: task.done ? "#4E7B62" : "transparent",
+  bc: task.done ? "var(--landing-success)" : "var(--landing-border)",
+  bg: task.done ? "var(--landing-success)" : "transparent",
   ic: task.done ? "#fff" : "transparent",
-  fg: task.done ? "#6B6757" : "#1A2238",
+  fg: task.done ? "var(--landing-muted)" : "var(--landing-ink)",
   td: task.done ? "line-through" : "none",
 }));
 
@@ -103,10 +103,10 @@ export type Lang = "FA" | "EN";
 export function langColors(lang: Lang) {
   const fa = lang === "FA";
   return {
-    faBg: fa ? "#1F2E54" : "transparent",
-    faFg: fa ? "#F6F1E7" : "#1A2238",
-    enBg: fa ? "transparent" : "#1F2E54",
-    enFg: fa ? "#1A2238" : "#F6F1E7",
+    faBg: fa ? "var(--landing-ink)" : "transparent",
+    faFg: fa ? "var(--landing-on-primary)" : "var(--landing-ink)",
+    enBg: fa ? "transparent" : "var(--landing-ink)",
+    enFg: fa ? "var(--landing-ink)" : "var(--landing-on-primary)",
   };
 }
 
@@ -119,8 +119,8 @@ export function trustViews(mobile: boolean) {
     title: item.title,
     desc: item.desc,
     d: TRUST_PATHS[index] ?? "",
-    bt: mobile && index ? "1px solid #D9CFBB" : "0",
-    bs: !mobile && index ? "1px solid #D9CFBB" : "0",
+    bt: mobile && index ? "1px solid var(--landing-border)" : "0",
+    bs: !mobile && index ? "1px solid var(--landing-border)" : "0",
   }));
 }
 
@@ -153,10 +153,10 @@ export function stepViews(timeline: Timeline | null) {
       title: step.title,
       desc: step.desc,
       pb: connected ? "44px" : "0",
-      line: connected ? "#E1D8C2" : "transparent",
+      line: connected ? "var(--landing-secondary)" : "transparent",
       fill: (amount * 100).toFixed(1) + "%",
-      bg: on ? "#B08D4A" : "#F6F1E7",
-      fg: on ? "#1A2238" : "#7A5C1E",
+      bg: on ? "var(--landing-accent)" : "var(--landing-bg)",
+      fg: on ? "var(--landing-ink)" : "var(--landing-primary)",
       sc: on ? "scale(1)" : "scale(.88)",
       op: on ? 1 : 0.5,
     };

@@ -1,3 +1,4 @@
+import { completeMatchedPlanTask } from "../services/plan-completion.js";
 /* global process */
 // Skill practice. Published sets only. Free learners open part 1 of each skill (Listening
 // Part 1, Reading Passage 1, Writing Task 1, Speaking Part 1); premium opens every part. The
@@ -126,14 +127,14 @@ export function practiceRoutes(ctx, { score = scoreCriteria } = {}) {
     wrap(async (req, res) => {
       const body = parseBody(answerSchema, req.body);
       const { rows } = await ctx.db.query(
-        `select a.id, a.skill, a.kind, a.status from practice_attempts a
+        `select a.id, a.skill, a.kind, a.status, a.set_id from practice_attempts a
          where a.id = $1 and a.user_id = $2`,
         [req.params.id, req.user.id],
       );
       const attempt = rows[0];
       if (!attempt || attempt.status !== "in_progress") throw new ApiError(404, "not_found");
       const items = await ctx.db.query(
-        `select i.id, i.stem, i.answer_key, i.skill from practice_set_items psi
+        `select i.id, i.stem, i.answer_key, i.skill, i.question_type from practice_set_items psi
          join practice_attempts a on a.set_id = psi.set_id
          join content_items i on i.id = psi.item_id
          where a.id = $1 and i.status = 'published'`,
@@ -197,12 +198,23 @@ export function practiceRoutes(ctx, { score = scoreCriteria } = {}) {
         }
       }
       const objective = attempt.skill === "listening" || attempt.skill === "reading";
-      await ctx.db.query(
-        `update practice_attempts
-         set status = $2, completed_at = $3, raw_score = $4, max_score = $5, band = $6, counts_for_band = false, minutes_studied = 1
-         where id = $1`,
-        [attempt.id, status, ctx.now(), objective ? raw : null, objective ? items.rows.length : null, status === "scored" ? band : null],
-      );
+      await ctx.db.transaction(async (tx) => {
+        const saved = await tx.query(
+          `update practice_attempts
+           set status = $2, completed_at = $3, raw_score = $4, max_score = $5, band = $6, counts_for_band = false, minutes_studied = 1
+           where id = $1 and status = 'in_progress' returning id`,
+          [attempt.id, status, ctx.now(), objective ? raw : null, objective ? items.rows.length : null, status === "scored" ? band : null],
+        );
+        if (!saved.rows.length) throw new ApiError(404, "not_found");
+        const submitted = body.answers.filter((answer) => byId.has(answer.itemId) && answer.value.trim() !== "");
+        if (status === "scored" && submitted.length) {
+          await completeMatchedPlanTask(tx, {
+            userId: req.user.id, attemptId: attempt.id, skill: attempt.skill, setId: attempt.set_id,
+            questionTypes: [...new Set(submitted.map((answer) => byId.get(answer.itemId)?.question_type).filter(Boolean))],
+            now: ctx.now(),
+          });
+        }
+      });
       res.json({
         status,
         band: status === "scored" ? band : null,

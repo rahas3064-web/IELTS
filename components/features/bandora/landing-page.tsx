@@ -9,11 +9,13 @@ import { LandingAuthModal } from "@/components/features/bandora/landing-auth-mod
 import { useBandoraMotion, useMobileWidth } from "@/components/features/bandora/use-bandora-motion";
 import { api } from "@/src/lib/api-client";
 import "@/components/features/bandora/landing.css";
+import { landingPalette } from "./landing-palette";
 
 const page: CSSProperties = {
+  ...landingPalette,
   fontFamily: "'Vazirmatn',sans-serif",
-  color: "#1A2238",
-  background: "#F6F1E7",
+  color: "var(--landing-ink)",
+  background: "var(--landing-bg)",
   fontSize: 17,
   lineHeight: 1.9,
   overflowX: "hidden",
@@ -39,7 +41,7 @@ export function LandingPage() {
     try {
       const options = await api.get<{ smsOtp?: boolean }>("/api/auth/options", { handleAuth: false });
       if (options?.smsOtp) {
-        navigate("/login");
+        navigate(tab === "signup" ? "/signup" : "/login");
         return;
       }
     } catch {

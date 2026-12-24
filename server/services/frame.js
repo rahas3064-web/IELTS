@@ -56,7 +56,7 @@ const FRAME_SQL = `
     plan.done as plan_done,
     plan.tasks as plan_tasks,
     (select coalesce(json_agg(weekly), '[]'::json) from (${WEEK_ACTIVITY_SQL}) weekly) as week_activity,
-    exists (select 1 from study_plans sp where sp.user_id = q.id and sp.status = 'active' and sp.week_start = $3::date) as plan_exists,
+    exists (select 1 from study_plans sp where sp.user_id = q.id and sp.status = 'active' and (sp.week_start = $3::date or sp.inputs->>'scheduleVersion' = 'rolling-v1')) as plan_exists,
     exists (
       select 1 from placement_attempts a where a.user_id = q.id and a.status = 'completed'
     ) as placement_done,
@@ -93,7 +93,7 @@ const FRAME_SQL = `
            ) order by t.sort, t.id), '[]'::json) as tasks
     from study_plans sp
     join plan_tasks t on t.plan_id = sp.id
-    where sp.user_id = q.id and sp.status = 'active' and sp.week_start = $3::date and t.day = $2::date
+    where sp.user_id = q.id and sp.status = 'active' and (sp.week_start = $3::date or sp.inputs->>'scheduleVersion' = 'rolling-v1') and t.day = $2::date
   ) plan`;
 
 /**

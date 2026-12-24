@@ -512,16 +512,17 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
       const result = await latestResult(req.user.id, ctx.now());
       if (!result) throw new ApiError(404, "not_found");
       const body = planBody(result);
+      const today = tehranDay(ctx.now());
       const week = tehranWeekStart(ctx.now());
       const id = await ctx.db.transaction(async (tx) => {
         await tx.query("update study_plans set status = 'superseded' where user_id = $1 and status = 'active'", [req.user.id]);
         const plan = await tx.query(
           `insert into study_plans (user_id, week_start, path, phase, inputs) values ($1, $2, 'auto', 1, $3::jsonb) returning id`,
-          [req.user.id, week, JSON.stringify(body)],
+          [req.user.id, week, JSON.stringify({ ...body, scheduleVersion: "rolling-v1" })],
         );
         const titles = { listening: "شنیدن", reading: "خواندن", writing: "نوشتن", speaking: "صحبت کردن" };
         for (const [index, skill] of body.priority.slice(0, 3).entries()) {
-          const day = addDays(week, index);
+          const day = addDays(today, index);
           await tx.query(
             `insert into plan_tasks (plan_id, day, sort, skill, kind, title_fa, title_en, minutes, original_day, match_rule)
              values ($1, $2, $3, $4, 'review', $5, $6, 10, $2, 'skill')`,
@@ -539,10 +540,22 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
     auth,
     wrap(async (req, res) => {
       const { rows } = await ctx.db.query(
-        `select id, inputs from study_plans where user_id = $1 and status = 'active' order by week_start desc limit 1`,
+        `select p.id, p.inputs, to_char(p.week_start, 'YYYY-MM-DD') as week_start, lp.target_band, lp.daily_minutes from study_plans p left join learner_profiles lp on lp.user_id = p.user_id where p.user_id = $1 and p.status = 'active' order by p.week_start desc limit 1`,
         [req.user.id],
       );
-      res.json({ plan: rows[0] ? { id: rows[0].id, ...rows[0].inputs } : null });
+      if (!rows[0]) return res.json({ plan: null });
+      const { rows: tasks } = await ctx.db.query(
+        `select t.id, to_char(t.day, 'YYYY-MM-DD') as day, t.title_fa as "titleFa", t.title_en as "titleEn",
+          t.skill, t.minutes, t.status, t.sort, t.kind, t.why_fa as "whyFa", t.why_en as "whyEn",
+          t.done_at as "completedAt",
+          case when a.id is not null then json_build_object('status', a.status, 'rawScore', a.raw_score, 'maxScore', a.max_score) else null end as "practiceResult"
+         from plan_tasks t
+         left join practice_attempts a on a.id = t.done_attempt_id and a.user_id = $2 and t.status = 'done' and a.completed_at is not null
+         where t.plan_id = $1 order by t.day, t.sort, t.id`,
+        [rows[0].id, req.user.id],
+      );
+
+      res.json({ plan: { id: rows[0].id, ...rows[0].inputs, today: tehranDay(ctx.now()), weekStart: rows[0].week_start, targetBand: rows[0].target_band == null ? null : Number(rows[0].target_band), dailyMinutes: rows[0].daily_minutes, tasks } });
     }),
   );
 

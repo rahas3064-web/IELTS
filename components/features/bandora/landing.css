@@ -3,7 +3,7 @@ html:has(.bandora-landing) {
 }
 
 body:has(.bandora-landing) {
-  background: #F6F1E7;
+  background: #F2F5F8;
   overflow-x: hidden;
 }
 
@@ -13,21 +13,21 @@ body:has(.bandora-landing) {
 }
 
 .bandora-landing ::selection {
-  background: #E4D3AC;
+  background: var(--landing-accent);
 }
 
 .bandora-landing :focus-visible {
-  outline: 2px solid #B08D4A;
+  outline: 2px solid var(--landing-focus);
   outline-offset: 2px;
 }
 
 .bandora-landing a {
-  color: #7A5C1E;
+  color: var(--landing-primary);
   text-decoration: none;
 }
 
 .bandora-landing a:hover {
-  color: #1F2E54;
+  color: var(--landing-ink);
 }
 
 .bandora-landing svg {
@@ -40,19 +40,19 @@ body:has(.bandora-landing) {
 }
 
 .bandora-landing a.bd-nav {
-  color: #1A2238;
+  color: var(--landing-ink);
 }
 
 .bandora-landing a.bd-nav:hover {
-  color: #7A5C1E;
+  color: var(--landing-primary);
 }
 
 .bandora-landing a.bd-footer-link {
-  color: #4A5168;
+  color: var(--landing-muted);
 }
 
 .bandora-landing a.bd-footer-link:hover {
-  color: #7A5C1E;
+  color: var(--landing-primary);
 }
 
 .bandora-landing a.bd-solid,
@@ -65,14 +65,14 @@ body:has(.bandora-landing) {
 
 .bandora-landing a.bd-solid,
 .bandora-landing a.bd-solid-lift {
-  background: #1F2E54;
-  color: #F6F1E7;
+  background: var(--landing-primary);
+  color: var(--landing-on-primary);
 }
 
 .bandora-landing a.bd-solid:hover,
 .bandora-landing a.bd-solid-lift:hover {
-  background: #2C4073;
-  color: #F6F1E7;
+  background: var(--landing-hover);
+  color: var(--landing-on-primary);
 }
 
 .bandora-landing a.bd-solid-lift:hover,
@@ -83,36 +83,38 @@ body:has(.bandora-landing) {
 
 .bandora-landing a.bd-outline,
 .bandora-landing a.bd-outline-lift {
-  border: 1px solid #1F2E54;
-  color: #1F2E54;
+  border: 1px solid var(--landing-ink);
+  color: var(--landing-ink);
 }
 
 .bandora-landing a.bd-outline:hover,
 .bandora-landing a.bd-outline-lift:hover {
-  background: #EBE3D0;
-  color: #1F2E54;
+  background: var(--landing-secondary);
+  color: var(--landing-ink);
 }
 
+.bandora-landing a.bd-cream:focus-visible { outline-color: var(--landing-accent); }
+
 .bandora-landing a.bd-cream {
-  background: #F6F1E7;
-  color: #1F2E54;
+  background: var(--landing-paper);
+  color: var(--landing-ink);
 }
 
 .bandora-landing a.bd-cream:hover {
   background: #fff;
-  color: #1F2E54;
+  color: var(--landing-ink);
 }
 
 .bandora-landing article.bd-feature {
-  border: 1px solid #D9CFBB;
+  border: 1px solid var(--landing-border);
   border-radius: 6px;
-  background: #FBF8F1;
+  background: var(--landing-paper);
   padding: 36px;
   transition: all .3s;
 }
 
 .bandora-landing article.bd-feature:hover {
-  border-color: #B08D4A;
+  border-color: var(--landing-primary);
   transform: translateY(-3px);
 }
 

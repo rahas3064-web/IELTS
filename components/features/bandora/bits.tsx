@@ -7,8 +7,8 @@ export const estedad = "'Estedad','Vazirmatn',sans-serif";
 
 export function Logo({ style }: { style?: CSSProperties }) {
   return (
-    <a href="#top" style={{ fontFamily: playfair, fontSize: 28, fontWeight: 600, color: "#1F2E54", lineHeight: 1, direction: "ltr", ...style }}>
-      bandora<span style={{ color: "#B08D4A" }}>.</span>
+    <a href="#top" style={{ fontFamily: playfair, fontSize: 28, fontWeight: 600, color: "var(--landing-ink)", lineHeight: 1, direction: "ltr", ...style }}>
+      bandora<span style={{ color: "var(--landing-primary)" }}>.</span>
     </a>
   );
 }
@@ -24,7 +24,7 @@ export function LangToggle({ lang, onChange, menu }: { lang: Lang; onChange: (la
     color,
   });
   return (
-    <div style={{ display: "flex", border: "1px solid #D9CFBB", borderRadius: 4, overflow: "hidden", fontSize: menu ? 14 : 13, direction: "ltr", fontFamily: playfair }}>
+    <div style={{ display: "flex", border: "1px solid var(--landing-border)", borderRadius: 4, overflow: "hidden", fontSize: menu ? 14 : 13, direction: "ltr", fontFamily: playfair }}>
       <button type="button" onClick={() => onChange("FA")} style={button(colors.faBg, colors.faFg)}>FA</button>
       <button type="button" onClick={() => onChange("EN")} style={button(colors.enBg, colors.enFg)}>EN</button>
     </div>
@@ -59,7 +59,7 @@ export function LoginLink({ style, onClick, onOpen }: { style?: CSSProperties; o
         event.preventDefault();
         onOpen();
       }}
-      style={{ color: "#1A2238", ...style }}
+      style={{ color: "var(--landing-ink)", ...style }}
     >
       ورود
     </Link>

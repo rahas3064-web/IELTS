@@ -1,0 +1,53 @@
+.sp-page { display: grid; gap: 16px; max-inline-size: 1120px; margin-inline: auto; }
+.sp-page .sp-hero, .sp-page .sp-card { border: 1px solid var(--vr-border); border-radius: 12px; }
+.sp-page .sp-hero {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 30%); gap: 20px;
+  padding: clamp(16px, 3vw, 28px); align-items: center;
+  background: var(--vr-navy); color: var(--vr-paper);
+}
+[data-bandora-mui="dark"] .sp-page .sp-hero { background: var(--vr-dark-raised); color: var(--vr-ink); }
+.sp-page .sp-hero-empty { grid-template-columns: minmax(0, 1fr); }
+.sp-hero-main { min-inline-size: 0; display: grid; gap: 8px; justify-items: start; }
+.sp-page .sp-hero h2 { color: inherit; overflow-wrap: anywhere; }
+.sp-date, .sp-next-label, .sp-hero-meta { color: var(--vr-mist); }
+.sp-date, .sp-hero-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 14px; }
+.sp-next-label { font-size: 13px; font-weight: 650; }
+.sp-page .sp-hero .sp-why { margin: 0; color: var(--vr-paper); }
+[data-bandora-mui="dark"] .sp-page .sp-hero .sp-why { color: var(--vr-ink); }
+.sp-page .sp-hero .sp-primary { background: var(--vr-paper); color: var(--vr-navy); min-block-size: 44px; margin-block-start: 4px; }
+.sp-page .sp-hero .sp-primary:hover { background: var(--vr-mist); color: var(--vr-navy); }
+.sp-page .sp-hero .sp-primary:focus-visible { outline: 2px solid var(--vr-mist); outline-offset: 3px; }
+.sp-hero-progress { display: grid; gap: 10px; padding-inline-start: 20px; border-inline-start: 1px solid var(--vr-mist); }
+.sp-hero-progress > span { color: var(--vr-mist); font-size: 14px; }
+.sp-hero-progress .MuiLinearProgress-root { block-size: 7px; border-radius: 4px; background: var(--vr-dark-raised); }
+[data-bandora-mui="dark"] .sp-hero-progress .MuiLinearProgress-root { background: var(--vr-bg); }
+.sp-hero-progress .MuiLinearProgress-bar { background: var(--vr-mist); }
+.sp-body { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start; gap: 16px; }
+.sp-body:not(:has(> section)) { grid-template-columns: minmax(0, 1fr); }
+.sp-page .sp-card { background: var(--vr-surface); color: var(--vr-ink); padding: 16px; min-inline-size: 0; }
+.sp-disclosures { display: grid; gap: 10px; min-inline-size: 0; }
+.sp-disclosure summary { cursor: pointer; display: flex; align-items: center; gap: 8px; min-block-size: 44px; font-weight: 650; }
+.sp-disclosure summary::after { content: "+"; color: var(--vr-accent); margin-inline-start: auto; font-size: 20px; }
+.sp-disclosure[open] > summary::after { content: "−"; }
+.sp-disclosure summary > span { color: var(--vr-muted); font-weight: 500; }
+.sp-disclosure-body, .sp-selected { padding-block-start: 10px; }
+.sp-dates { display: flex; flex-wrap: wrap; gap: 8px; }
+.sp-selected h3:focus-visible, .sp-page summary:focus-visible { outline: 2px solid var(--vr-focus); outline-offset: 2px; }
+.sp-tasks { list-style: none; padding: 0; margin: 8px 0 0; }
+.sp-tasks > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; border-block-start: 1px solid var(--vr-border); padding: 12px 0; }
+.sp-tasks > li > svg { color: var(--vr-accent); margin-block-start: 2px; }
+.sp-tasks > li[data-status="done"] > svg { color: var(--vr-success); }
+.sp-task-body { display: grid; gap: 4px; justify-items: start; overflow-wrap: anywhere; }
+.sp-meta, .sp-receipt p { color: var(--vr-muted); font-size: 14px; margin: 0; }
+.sp-page .sp-receipt summary, .sp-page .sp-secondary { min-block-size: 44px; color: var(--vr-accent); }
+.sp-page .sp-secondary { padding-inline: 0; }
+.sp-receipt p + p { margin-block-start: 6px; }
+.sp-page .sp-receipt summary::after { content: none; }
+.sp-goals { margin: 0; display: grid; gap: 8px; }
+.sp-goals div { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; border-block-start: 1px solid var(--vr-border); padding-block-start: 6px; }
+.sp-goals dt { color: var(--vr-muted); }
+.sp-goals dd { margin: 0; font-weight: 650; }
+@media (max-width: 760px) {
+  .sp-page .sp-hero, .sp-body { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .sp-hero-progress { padding-inline-start: 0; border-inline-start: 0; border-block-start: 1px solid var(--vr-mist); padding-block-start: 12px; }
+}

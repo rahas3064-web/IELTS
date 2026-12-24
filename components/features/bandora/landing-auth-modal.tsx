@@ -55,15 +55,15 @@ type Tab = "login" | "signup";
 
 const field: CSSProperties = { display: "grid", gap: 6 };
 const input: CSSProperties = {
-  border: "1px solid #D9CFBB",
+  border: "1px solid var(--landing-border)",
   borderRadius: 4,
-  background: "#FBF8F1",
-  color: "#1A2238",
+  background: "var(--landing-paper)",
+  color: "var(--landing-ink)",
   font: "inherit",
   padding: "10px 12px",
   width: "100%",
 };
-const label: CSSProperties = { fontSize: 14, color: "#1F2E54" };
+const label: CSSProperties = { fontSize: 14, color: "var(--landing-ink)" };
 
 /** Landing sign-in and sign-up. The page around it stays unchanged. */
 export function LandingAuthModal({
@@ -144,16 +144,16 @@ export function LandingAuthModal({
   }
 
   const panel: CSSProperties = mobile
-    ? { position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 80, background: "#FBF8F1", color: "#1A2238", borderRadius: "12px 12px 0 0", padding: 20, maxHeight: "90dvh", overflow: "auto" }
-    : { position: "fixed", top: "50%", left: "50%", transform: "translate(-50%, -50%)", zIndex: 80, width: "min(100% - 32px, 420px)", background: "#FBF8F1", color: "#1A2238", borderRadius: 8, padding: 24, border: "1px solid #D9CFBB" };
+    ? { position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 80, background: "var(--landing-paper)", color: "var(--landing-ink)", borderRadius: "12px 12px 0 0", padding: 20, maxHeight: "90dvh", overflow: "auto" }
+    : { position: "fixed", top: "50%", left: "50%", transform: "translate(-50%, -50%)", zIndex: 80, width: "min(100% - 32px, 420px)", background: "var(--landing-paper)", color: "var(--landing-ink)", borderRadius: 8, padding: 24, border: "1px solid var(--landing-border)" };
 
   return (
     <div dir={copy.dir} lang={lang === "FA" ? "fa" : "en"}>
-      <button type="button" aria-label={copy.close} onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 70, border: 0, background: "rgba(26,34,56,.45)", cursor: "pointer" }} />
+      <button type="button" aria-label={copy.close} onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 70, border: 0, background: "color-mix(in srgb, var(--landing-ink) 45%, transparent)", cursor: "pointer" }} />
       <section role="dialog" aria-modal="true" aria-labelledby={titleId} style={panel}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 16 }}>
-          <h2 id={titleId} style={{ margin: 0, fontSize: 22, color: "#1F2E54" }}>{tab === "login" ? copy.signIn : copy.signUp}</h2>
-          <button type="button" onClick={onClose} aria-label={copy.close} style={{ border: "1px solid #D9CFBB", background: "transparent", borderRadius: 4, width: 36, height: 36, cursor: "pointer" }}>×</button>
+          <h2 id={titleId} style={{ margin: 0, fontSize: 22, color: "var(--landing-ink)" }}>{tab === "login" ? copy.signIn : copy.signUp}</h2>
+          <button type="button" onClick={onClose} aria-label={copy.close} style={{ border: "1px solid var(--landing-border)", background: "transparent", borderRadius: 4, width: 36, height: 36, cursor: "pointer" }}>×</button>
         </div>
         <div role="tablist" style={{ display: "flex", gap: 8, marginBottom: 16 }}>
           {(["login", "signup"] as const).map((item) => (
@@ -163,14 +163,14 @@ export function LandingAuthModal({
               role="tab"
               aria-selected={tab === item}
               onClick={() => { setError(null); onTab(item); }}
-              style={{ flex: 1, border: "1px solid #D9CFBB", borderRadius: 4, padding: "8px 12px", cursor: "pointer", font: "inherit", background: tab === item ? "#1F2E54" : "transparent", color: tab === item ? "#F6F1E7" : "#1A2238" }}
+              style={{ flex: 1, border: "1px solid var(--landing-border)", borderRadius: 4, padding: "8px 12px", cursor: "pointer", font: "inherit", background: tab === item ? "var(--landing-ink)" : "transparent", color: tab === item ? "var(--landing-bg)" : "var(--landing-ink)" }}
             >
               {item === "login" ? copy.signIn : copy.signUp}
             </button>
           ))}
         </div>
         <form onSubmit={submit} noValidate style={{ display: "grid", gap: 14 }}>
-          {error ? <p role="alert" style={{ margin: 0, color: "#8C3A3A" }}>{error}</p> : null}
+          {error ? <p role="alert" style={{ margin: 0, color: "var(--landing-error)" }}>{error}</p> : null}
           {tab === "signup" ? (
             <div style={field}>
               <label htmlFor={ids.name} style={label}>{copy.fullName}</label>
@@ -184,7 +184,7 @@ export function LandingAuthModal({
           <div style={field}>
             <label htmlFor={ids.password} style={label}>{copy.password}</label>
             <input id={ids.password} style={{ ...input, direction: "ltr" }} type="password" autoComplete={tab === "signup" ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} />
-            {tab === "signup" ? <span style={{ fontSize: 13, color: "#4A5168" }}>{copy.hint}</span> : null}
+            {tab === "signup" ? <span style={{ fontSize: 13, color: "var(--landing-muted)" }}>{copy.hint}</span> : null}
           </div>
           {tab === "signup" ? (
             <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 14 }}>
@@ -199,9 +199,9 @@ export function LandingAuthModal({
               </span>
             </label>
           ) : (
-            <a href={`mailto:${SUPPORT_EMAIL}`} style={{ fontSize: 14, color: "#1F2E54" }}>{copy.forgot}</a>
+            <a href={`mailto:${SUPPORT_EMAIL}`} style={{ fontSize: 14, color: "var(--landing-ink)" }}>{copy.forgot}</a>
           )}
-          <button type="submit" disabled={busy} style={{ border: 0, borderRadius: 4, background: "#1F2E54", color: "#F6F1E7", padding: "12px 16px", font: "inherit", cursor: "pointer" }}>
+          <button type="submit" disabled={busy} style={{ border: 0, borderRadius: 4, background: "var(--landing-primary)", color: "var(--landing-on-primary)", padding: "12px 16px", font: "inherit", cursor: "pointer" }}>
             {busy ? copy.sending : tab === "login" ? copy.submitIn : copy.submitUp}
           </button>
         </form>
