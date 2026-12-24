@@ -2,10 +2,45 @@
 // unread count, streak, exam countdown and today's plan progress. Every sub-select
 // is an index lookup (notifications (user_id, read_at), user_streaks pk, learner_profiles pk,
 // study_plans (user_id, week_start) + plan_tasks (plan_id, day)).
-import { tehranDay, tehranWeekStart } from "../core/tehran-time.js";
+import { addDays, tehranDay, tehranWeekStart } from "../core/tehran-time.js";
 import { examCountdown } from "./exam-countdown.js";
 import { buildPath, groupNodes } from "./path.js";
 import { dailyGoal, deriveCachedStreak, optionsFromRow } from "./streak.js";
+
+const WEEK_ACTIVITY_SQL = `
+  select day::text, json_agg(json_build_object(
+    'type', kind, 'sourceId', source_id, 'titleFa', title_fa, 'titleEn', title_en, 'skill', skill, 'completedAt', completed_at
+  ) order by completed_at, source_id) as activities
+  from (select kind, source_id, title_fa, title_en, skill, completed_at, day from (
+      select 'lesson'::text as kind, lr.node_id as source_id, n.title_fa, null::text as title_en,
+             null::text as skill, lr.completed_at,
+             (lr.completed_at at time zone 'Asia/Tehran')::date as day
+        from lesson_runs lr
+        join path_nodes n on n.id = lr.node_id
+        where lr.user_id = q.id and lr.completed_at is not null
+      union all
+      select 'practice', pa.id, ps.title_fa, ps.title_en, pa.skill, pa.completed_at,
+             (pa.completed_at at time zone 'Asia/Tehran')::date
+        from practice_attempts pa
+        left join practice_sets ps on ps.id = pa.set_id
+        where pa.user_id = q.id and pa.completed_at is not null
+          and (pa.status <> 'scoring_failed' or exists (select 1 from practice_answers ans where ans.attempt_id = pa.id and length(btrim(coalesce(ans.answer->>'value', ''))) > 0))
+      union all
+      select 'placement_skill', s.id, null::text, null::text, s.skill, s.completed_at,
+             (s.completed_at at time zone 'Asia/Tehran')::date
+        from placement_skill_attempts s
+        join placement_attempts a on a.id = s.attempt_id
+        where a.user_id = q.id and s.status = 'completed' and s.completed_at is not null
+      union all
+      select 'mock_section', s.id, m.title_fa, m.title_en, s.skill, s.completed_at,
+             (s.completed_at at time zone 'Asia/Tehran')::date
+        from mock_section_attempts s
+        join mock_attempts a on a.id = s.mock_attempt_id
+        join mocks m on m.id = a.mock_id
+        where a.user_id = q.id and s.status = 'completed' and s.completed_at is not null
+    ) events
+    where day is not null) as source
+  where day between $3::date and $2::date group by day`;
 
 const FRAME_SQL = `
   select
@@ -19,6 +54,9 @@ const FRAME_SQL = `
     p.exam_date_precision,
     plan.total as plan_total,
     plan.done as plan_done,
+    plan.tasks as plan_tasks,
+    (select coalesce(json_agg(weekly), '[]'::json) from (${WEEK_ACTIVITY_SQL}) weekly) as week_activity,
+    exists (select 1 from study_plans sp where sp.user_id = q.id and sp.status = 'active' and sp.week_start = $3::date) as plan_exists,
     exists (
       select 1 from placement_attempts a where a.user_id = q.id and a.status = 'completed'
     ) as placement_done,
@@ -48,7 +86,11 @@ const FRAME_SQL = `
   left join user_streaks s on s.user_id = q.id
   cross join lateral (
     select count(*) filter (where t.status <> 'skipped')::int as total,
-           count(*) filter (where t.status = 'done')::int as done
+           count(*) filter (where t.status = 'done')::int as done,
+           coalesce(json_agg(json_build_object(
+             'id', t.id, 'titleFa', t.title_fa, 'titleEn', t.title_en,
+             'skill', t.skill, 'kind', t.kind, 'minutes', t.minutes, 'status', t.status, 'sort', t.sort
+           ) order by t.sort, t.id), '[]'::json) as tasks
     from study_plans sp
     join plan_tasks t on t.plan_id = sp.id
     where sp.user_id = q.id and sp.status = 'active' and sp.week_start = $3::date and t.day = $2::date
@@ -61,7 +103,8 @@ const FRAME_SQL = `
  */
 export async function loadFrame(db, userId, now) {
   const today = tehranDay(now);
-  const { rows } = await db.query(FRAME_SQL, [userId, today, tehranWeekStart(now)]);
+  const start = tehranWeekStart(now);
+  const { rows } = await db.query(FRAME_SQL, [userId, today, start]);
   const row = rows[0];
   const cache = row.streak_current === null
     ? null
@@ -71,9 +114,20 @@ export async function loadFrame(db, userId, now) {
     streak: deriveCachedStreak(cache, today, optionsFromRow(row)),
     examCountdown: examCountdown({ examDate: row.exam_date, precision: row.exam_date_precision }, today),
     planToday: { total: row.plan_total, done: row.plan_done },
+    planDetails: { hasPlan: row.plan_exists, tasks: row.plan_tasks },
+    week: weekSummary(start, today, row.week_activity ?? []),
     dailyGoal: dailyGoal(row.goal_done),
     path: pathFrom(row),
   };
+}
+
+// Weekly counts follow the production activity sources and use Tehran dates.
+function weekSummary(start, today, rows) {
+  const totals = new Map(rows.map(({ day, activities }) => [day, activities]));
+  return { start, today, days: Array.from({ length: 7 }, (_, index) => {
+    const date = addDays(start, index);
+    return { date, activities: totals.get(date) ?? [] };
+  }) };
 }
 
 function pathFrom(row) {

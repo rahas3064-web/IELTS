@@ -46,6 +46,8 @@ describe("GET /api/frame", () => {
       streak: { current: 0, best: 0, activeToday: false },
       examCountdown: { days: null, date: null, precision: null, past: false },
       planToday: { total: 0, done: 0 },
+      planDetails: { hasPlan: false, tasks: [] },
+      week: { start: tehranWeekStart(t.clock.now()), today: today(), days: Array.from({ length: 7 }, (_, index) => ({ date: addDays(tehranWeekStart(t.clock.now()), index), activities: [] })) },
       dailyGoal: { done: 0, total: 3 },
       path: {
         mode: "start",
@@ -66,7 +68,9 @@ describe("GET /api/frame", () => {
     const { device, user } = await learner();
     await completedPractice(t.db, user.id, t.clock.now());
     await recordActivity(t.db, user.id, t.clock.now());
-    expect((await frame(device)).json.streak).toEqual({ current: 1, best: 1, activeToday: true });
+    const todayFrame = await frame(device);
+    expect(todayFrame.json.streak).toEqual({ current: 1, best: 1, activeToday: true });
+    expect(todayFrame.json.week.days.find((day) => day.date === today()).activities).toHaveLength(1);
     t.clock.advance(24 * 3600);
     expect((await frame(device)).json.streak).toEqual({ current: 1, best: 1, activeToday: false });
     t.clock.advance(24 * 3600);
@@ -97,7 +101,10 @@ describe("GET /api/frame", () => {
     await task(plan, today(), { status: "done", done_at: new Date() });
     await task(plan, today(), { status: "skipped" });
     await task(plan, addDays(today(), 1));
-    expect((await frame(device)).json.planToday).toEqual({ total: 2, done: 1 });
+    const { json } = await frame(device);
+    expect(json.planToday).toEqual({ total: 2, done: 1 });
+    expect(json.planDetails.hasPlan).toBe(true);
+    expect(json.planDetails.tasks.map(({ status }) => status).sort()).toEqual(["done", "pending", "skipped"]);
   });
 
   it("never mixes in another learner's data", async () => {

@@ -36,19 +36,10 @@ export type FrameData = {
     precision: "exact" | "approx" | "unknown" | null;
     past?: boolean;
   };
-  planToday: {
-    total: number;
-    done: number;
+  planToday: { total: number; done: number };
+  planDetails?: {
     hasPlan: boolean;
-    tasks: {
-      id: string;
-      titleFa: string;
-      titleEn: string;
-      skill: "listening" | "reading" | "writing" | "speaking" | null;
-      minutes: number;
-      status: "pending" | "done" | "skipped";
-      sort: number;
-    }[];
+    tasks: { id: string; titleFa: string; titleEn: string; skill: "listening" | "reading" | "writing" | "speaking" | null; kind?: "review" | "skill_set" | "exam_part" | "mock" | "placement"; minutes: number; status: "pending" | "done" | "skipped"; sort: number }[];
   };
   dailyGoal: { done: number; total: number };
   path: {
@@ -59,7 +50,7 @@ export type FrameData = {
       from: number;
       to: number;
       locked: boolean;
-      nodes: { id: string; kind: string; premium: boolean; state: string }[];
+      nodes: { id: string; kind: string; titleFa?: string; premium: boolean; state: string }[];
     }[];
   };
 };

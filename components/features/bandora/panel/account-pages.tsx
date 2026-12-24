@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import Link from "@/components/link";
+import { LEGAL_EMAIL, LegalLinks } from "@/components/features/bandora/legal/document";
 import { useAuth } from "@/src/auth/auth-provider";
 import { useT } from "@/src/i18n";
 import { api } from "@/src/lib/api-client";
@@ -29,6 +30,11 @@ export function ProfilePage() {
       <p>{t("profile.phone")}: <span dir="ltr">{user.phone}</span></p>
       <p>{t("profile.email")}: {user.email ?? t("profile.none")}</p>
       <DeleteAccount />
+      <section aria-labelledby="profile-help">
+        <h3 id="profile-help">{t("profile.help")}</h3>
+        <a href={`mailto:${LEGAL_EMAIL}`}>{t("profile.contact")}</a>
+        <LegalLinks />
+      </section>
       <Link href="/app" className="bd-btn bd-btn--outline">{t("section.back")}</Link>
     </section>
   );

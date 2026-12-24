@@ -3,7 +3,7 @@ import type { FrameData } from "@/components/features/bandora/panel/shell/frame-
 import { EmptyState } from "@/components/features/bandora/panel/ui/states";
 
 /** Today's stored plan rows. Status is the database value, not activity inferred elsewhere. */
-export function TodayPlan({ plan }: { plan: FrameData["planToday"] }) {
+export function TodayPlan({ plan }: { plan: FrameData["planToday"] & NonNullable<FrameData["planDetails"]> }) {
   const { t, digits, locale } = useT();
   return (
     <section className="bd-card" aria-labelledby="home-plan-title">

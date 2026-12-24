@@ -9,15 +9,20 @@ import { Header } from "@/components/features/bandora/panel/shell/header";
 import { MoreSheet } from "@/components/features/bandora/panel/shell/more-sheet";
 import { pageTitleKey } from "@/components/features/bandora/panel/shell/nav-items";
 import { Sidebar } from "@/components/features/bandora/panel/shell/sidebar";
-import { LegalLinks } from "@/components/features/bandora/legal/document";
+import { useTheme } from "next-themes";
+import { learnerPalette } from "./ui/learner-palette";
 import { PhoneVerifyGate } from "@/components/features/bandora/panel/auth/phone-verify-gate";
 
+import "./visual-recovery.css";
+import "./floating-shell.css";
+
 function Frame() {
-  const { t } = useT();
+  const { t, locale } = useT();
   const { me } = useAuth();
   const { pathname } = useLocation();
   const [more, setMore] = useState(false);
   const title = t(pageTitleKey(pathname));
+  const { resolvedTheme } = useTheme();
 
   useEffect(() => {
     const previous = document.title;
@@ -31,21 +36,24 @@ function Frame() {
   useEffect(() => setMore(false), [pathname]);
 
   return (
-    <div className="bd-shell">
+    <div className="bd-learner" data-palette="cool" style={learnerPalette(resolvedTheme === "dark" ? "dark" : "light")}>
+    <div className="bd-shell bd-editorial-shell" data-shell-layout="floating" data-editorial data-editorial-locale={locale}>
       <a className="bd-skip" href="#content">{t("nav.skip")}</a>
-      <Header />
       <div className="bd-shell__body">
         <Sidebar />
-        <main id="content" className="bd-main" tabIndex={-1}>
-          <PhoneVerifyGate>
-            <Outlet />
-          </PhoneVerifyGate>
-          <LegalLinks />
-        </main>
+        <div className="bd-workspace">
+          <Header />
+          <main id="content" className="bd-main" tabIndex={-1}>
+            <PhoneVerifyGate>
+              <Outlet />
+            </PhoneVerifyGate>
+          </main>
+        </div>
       </div>
       {me && me.user.hasPassword === false ? <SetPasswordDialog /> : null}
       <BottomNav onMore={() => setMore(true)} />
       <MoreSheet open={more} onClose={() => setMore(false)} />
+    </div>
     </div>
   );
 }

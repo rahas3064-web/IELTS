@@ -8,11 +8,13 @@ import { TodayPlan } from "@/components/features/bandora/panel/home/today-plan";
 
 afterEach(cleanup);
 
-function plan(tasks: FrameData["planToday"]["tasks"], hasPlan = true): FrameData["planToday"] {
+type DetailedPlan = FrameData["planToday"] & NonNullable<FrameData["planDetails"]>;
+
+function plan(tasks: DetailedPlan["tasks"], hasPlan = true): DetailedPlan {
   return { total: tasks.filter((task) => task.status !== "skipped").length, done: tasks.filter((task) => task.status === "done").length, hasPlan, tasks };
 }
 
-function draw(value: FrameData["planToday"]) {
+function draw(value: DetailedPlan) {
   return render(
     <I18nProvider locale="fa">
       <TodayPlan plan={value} />

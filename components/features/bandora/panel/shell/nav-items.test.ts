@@ -12,8 +12,8 @@ import {
 describe("sidebar structure (spec S2)", () => {
   it("has the two grouped sections in order", () => {
     expect(SIDEBAR_GROUPS.map((group) => group.labelKey)).toEqual(["nav.group.main", "nav.group.analysis"]);
-    expect(SIDEBAR_GROUPS[0].items.map((item) => item.href)).toEqual(["/app", "/app/plan", "/app/practice", "/app/mock"]);
-    expect(SIDEBAR_GROUPS[1].items.map((item) => item.href)).toEqual(["/app/progress", "/app/feedback", "/app/assistant"]);
+    expect(SIDEBAR_GROUPS[0].items.map((item) => item.href)).toEqual(["/app", "/app/learning-path", "/app/plan", "/app/practice", "/app/mock"]);
+    expect(SIDEBAR_GROUPS[1].items.map((item) => item.href)).toEqual(["/app/assistant"]);
   });
 
   it("puts profile and subscription in the bottom group", () => {
@@ -27,9 +27,9 @@ describe("sidebar structure (spec S2)", () => {
 });
 
 describe("mobile bottom navigation", () => {
-  it("has خانه، دستیار and تمرین", () => {
-    expect(BOTTOM_NAV_ITEMS.map((item) => item.href)).toEqual(["/app", "/app/assistant", "/app/practice"]);
-    expect(BOTTOM_NAV_ITEMS.map((item) => item.shortKey ?? item.labelKey)).toEqual(["nav.home", "nav.assistant", "nav.practice"]);
+  it("keeps Home, Learning Path, Practice and Assistant directly accessible", () => {
+    expect(BOTTOM_NAV_ITEMS.map((item) => item.href)).toEqual(["/app", "/app/learning-path", "/app/practice", "/app/assistant"]);
+    expect(BOTTOM_NAV_ITEMS.map((item) => item.shortKey ?? item.labelKey)).toEqual(["nav.home", "nav.learningPath.short", "nav.practice", "nav.assistant"]);
   });
 
   it("More holds every remaining item exactly once", () => {
@@ -37,8 +37,6 @@ describe("mobile bottom navigation", () => {
     expect(MORE_ITEMS.map((item) => item.href)).toEqual([
       "/app/plan",
       "/app/mock",
-      "/app/progress",
-      "/app/feedback",
       "/app/profile",
       "/app/subscription",
     ]);

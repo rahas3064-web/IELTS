@@ -1,9 +1,10 @@
+import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 import Link from "@/components/link";
 import { LandingPage } from "@/components/features/bandora/landing-page";
 import { LoginPage } from "@/components/features/bandora/panel/auth/login-page";
 import { SignupPage } from "@/components/features/bandora/panel/auth/signup-page";
-import { HomePage } from "@/components/features/bandora/panel/home-page";
+import { CardSkeleton } from "@/components/features/bandora/panel/ui/states";
 import { SoonPage } from "@/components/features/bandora/panel/home/soon-page";
 import { LessonDonePage } from "@/components/features/bandora/panel/home/lesson-done";
 import { LessonStubPage } from "@/components/features/bandora/panel/home/lesson-page";
@@ -45,6 +46,9 @@ function NotFound() {
 function Placeholder({ titleKey }: { titleKey: string }) {
   return <PagePlaceholder titleKey={titleKey} />;
 }
+
+const HomePage = lazy(() => import("@/components/features/bandora/panel/home-page").then(({ HomePage }) => ({ default: HomePage })));
+const LearningPathPage = lazy(() => import("@/components/features/bandora/panel/home/learning-path").then(({ LearningPathPage }) => ({ default: LearningPathPage })));
 
 export function AppRoutes() {
   return (
@@ -90,7 +94,8 @@ export function AppRoutes() {
             </RequireAuth>
           }
         >
-          <Route index element={<HomePage />} />
+          <Route index element={<Suspense fallback={<CardSkeleton />}><HomePage /></Suspense>} />
+          <Route path="learning-path" element={<Suspense fallback={<CardSkeleton />}><LearningPathPage /></Suspense>} />
           <Route path="grammar/:chapterKey" element={<SoonPage />} />
           <Route path="learn/:nodeId" element={<SoonPage />} />
           <Route path="lessons/:nodeId/done" element={<LessonDonePage />} />
