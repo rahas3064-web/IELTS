@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { Alert, Button, Paper } from "@mui/material";
 import { BookOpen, CalendarDays, FileText, Headphones, Mic, PenLine } from "lucide-react";
 import Link from "@/components/link";
@@ -24,7 +23,7 @@ const words = {
     evidence: "برای ارزیابی کامل", missingNote: "برای این مهارت‌ها تخمین قابل ارائه در گزارش موجود نیست:",
     completeEvidence: "برآورد هر چهار مهارت در گزارش موجود است.",
     strength: "نقاط قوت نسبی", needs: "مهارت‌های نیازمند تمرین بیشتر",
-    next: "قدم بعدی", initialPlan: "ساخت برنامهٔ اولیه", plan: "به‌روزرسانی برنامه",
+    next: "قدم بعدی", plan: "تنظیم برنامهٔ مطالعه",
     initialPlanNote: "با نتیجهٔ موجود برنامهٔ اولیه‌ات را بساز.",
     planNote: "برنامهٔ مطالعه‌ات را بر اساس این نتیجه به‌روزرسانی کن.",
     dashboard: "بازگشت به داشبورد", start: "رفتن به تعیین‌سطح",
@@ -41,7 +40,7 @@ const words = {
     evidence: "For a complete assessment", missingNote: "This report has no supported estimate for:",
     completeEvidence: "The report includes estimates for all four skills.",
     strength: "Relative strengths", needs: "Skills to practise further",
-    next: "Next step", initialPlan: "Create an initial plan", plan: "Update my study plan",
+    next: "Next step", plan: "Set up my study plan",
     initialPlanNote: "Use the available result to start your study plan.",
     planNote: "Use this result to update your study plan.",
     dashboard: "Back to dashboard", start: "Go to placement",
@@ -59,13 +58,8 @@ function PlacementReportBody() {
   const i18n = useT();
   const { t, n, locale } = i18n;
   const c = words[locale];
-  const navigate = useNavigate();
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [revision, setRevision] = useState(0);
-  const [planError, setPlanError] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false);
-  const planPending = useRef(false);
-
   useEffect(() => {
     const controller = new AbortController();
     setLoad({ kind: "loading" });
@@ -78,22 +72,6 @@ function PlacementReportBody() {
     });
     return () => controller.abort();
   }, [revision]);
-
-  async function savePlan() {
-    if (planPending.current) return;
-    planPending.current = true;
-    setBusy(true);
-    setPlanError(null);
-    try {
-      await api.post("/api/placement/plan");
-      navigate("/app/plan");
-    } catch (error) {
-      setPlanError(error);
-    } finally {
-      planPending.current = false;
-      setBusy(false);
-    }
-  }
 
   return (
     <section className="placement-report" aria-labelledby="placement-report-title">
@@ -111,19 +89,13 @@ function PlacementReportBody() {
         </Paper>
       ) : null}
       {load.kind === "ready" ? (
-        <ReportCards data={load.data} busy={busy} onSave={() => void savePlan()}
-          planError={planError ? errorText(planError, i18n) : null} />
+        <ReportCards data={load.data} />
       ) : null}
     </section>
   );
 }
 
-function ReportCards({ data, busy, onSave, planError }: {
-  data: PlacementReport;
-  busy: boolean;
-  onSave: () => void;
-  planError: string | null;
-}) {
+function ReportCards({ data }: { data: PlacementReport }) {
   const { t, n, locale } = useT();
   const c = words[locale];
   const report = preparePlacementReport(data);
@@ -184,10 +156,9 @@ function ReportCards({ data, busy, onSave, planError }: {
         <Paper component="section" variant="outlined" className="placement-report__card" aria-labelledby="placement-next-title">
           <h3 id="placement-next-title">{c.next}</h3>
           <p>{complete ? c.planNote : c.initialPlanNote}</p>
-          {planError ? <Alert severity="error" role="alert">{planError}</Alert> : null}
           <div className="placement-report__buttons">
-            <Button className="placement-report__action" variant="contained" disabled={busy} onClick={onSave}>
-              {busy ? t("common.saving") : complete ? c.plan : c.initialPlan}
+            <Button className="placement-report__action" variant="contained" component={Link} href="/app/placement/plan">
+              {c.plan}
             </Button>
             <Button className="placement-report__back" component={Link} href="/app">{c.dashboard}</Button>
           </div>

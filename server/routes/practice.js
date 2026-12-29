@@ -70,7 +70,7 @@ export function practiceRoutes(ctx, { score = scoreCriteria } = {}) {
     auth,
     wrap(async (req, res) => {
       const { rows } = await ctx.db.query(
-        `select id, skill, kind, question_type, is_free, part_no, status from practice_sets
+        `select id, skill, kind, question_type, is_free, part_no, status, exam_type from practice_sets
          where id = $1 and status = 'published' and not is_dev_fixture`,
         [req.params.id],
       );
@@ -82,23 +82,21 @@ export function practiceRoutes(ctx, { score = scoreCriteria } = {}) {
         `select id from practice_attempts where user_id = $1 and set_id = $2 and status = 'in_progress'`,
         [req.user.id, set.id],
       );
-      if (open.rows[0]) {
-        res.json({ attemptId: open.rows[0].id });
-        return;
-      }
-      const created = await ctx.db.query(
-        `insert into practice_attempts (user_id, set_id, kind, skill, question_type)
-         values ($1, $2, $3, $4, $5) returning id`,
+      const attemptId = open.rows[0]?.id ?? (await ctx.db.query(
+        "insert into practice_attempts (user_id, set_id, kind, skill, question_type) values ($1,$2,$3,$4,$5) returning id",
         [req.user.id, set.id, set.kind, set.skill, set.question_type],
-      );
+      )).rows[0].id;
       const items = await ctx.db.query(
-        `select i.id, i.skill, i.exam_type, i.question_type, i.part_no, i.stem, i.is_free, i.audio_id, i.passage_id
+        `select i.id, i.skill, i.exam_type, i.question_type, i.part_no, i.stem, i.is_free, i.audio_id, i.passage_id, passage.body as published_passage
          from practice_set_items psi join content_items i on i.id = psi.item_id
+         left join content_passages passage on passage.id = i.passage_id and passage.skill = 'reading' and i.skill = 'reading'
+           and passage.status = 'published' and not passage.is_dev_fixture
+           and (passage.exam_type = 'both' or passage.exam_type = i.exam_type or passage.exam_type = $2)
          where psi.set_id = $1 and i.status = 'published' and not i.is_dev_fixture
          order by psi.sort`,
-        [set.id],
+        [set.id, set.exam_type],
       );
-      res.status(201).json({ attemptId: created.rows[0].id, items: items.rows.map((row) => publicItem(row)) });
+      res.status(open.rows.length ? 200 : 201).json({ attemptId, items: items.rows.map((row) => ({ ...publicItem(row), passage: row.published_passage ?? undefined })) });
     }),
   );
 
@@ -199,6 +197,7 @@ export function practiceRoutes(ctx, { score = scoreCriteria } = {}) {
       }
       const objective = attempt.skill === "listening" || attempt.skill === "reading";
       await ctx.db.transaction(async (tx) => {
+        await tx.query("select id from users where id = $1 for update", [req.user.id]);
         const saved = await tx.query(
           `update practice_attempts
            set status = $2, completed_at = $3, raw_score = $4, max_score = $5, band = $6, counts_for_band = false, minutes_studied = 1

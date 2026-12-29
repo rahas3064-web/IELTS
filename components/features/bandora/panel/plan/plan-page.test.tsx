@@ -25,7 +25,7 @@ describe.each(["fa", "en"] as const)("study plan (%s)", (locale) => {
     render(<MemoryRouter><I18nProvider locale={locale}><PlanPage /></I18nProvider></MemoryRouter>);
     expect(screen.getByLabelText(copy["state.loading"])).toBeInTheDocument();
     expect(await screen.findByText(copy["plan.empty"])).toBeInTheDocument();
-    expect(screen.getByRole("link")).toHaveAttribute("href", "/app/placement/intro");
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/app/placement/plan?from=plan");
     expect(screen.queryByLabelText(copy["state.loading"])).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });

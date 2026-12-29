@@ -49,7 +49,7 @@ export function ReturningDashboard({ data, loading, failed, retry, assessed }: P
   const statusLabels = { pending: c.pending, done: c.completed, skipped: c.skipped };
   const destination = next
     ? next.kind === "mock" ? "/app/mock" : next.kind === "placement" ? "/app/placement/intro"
-      : next.skill ? "/app/practice?skill=" + encodeURIComponent(next.skill) : "/app/plan"
+      : next.setId ? "/app/plan" : next.skill ? "/app/practice?skill=" + encodeURIComponent(next.skill) : "/app/plan"
     : assessed || planComplete ? "/app/practice" : "/app/placement/intro";
   const action = destination === "/app/plan" ? c.plan : destination === "/app/mock" ? c.mock
     : destination === "/app/placement/intro" ? c.placement : c.practice;

@@ -1,0 +1,35 @@
+.ps-page { max-inline-size: 1120px; margin-inline: auto; }
+.ps-page h2 { font: inherit; font-size: clamp(26px, 3vw, 34px); font-weight: 650; margin: 0 0 16px; }
+.ps-page h3 { font: inherit; font-size: 18px; font-weight: 650; margin: 0 0 12px; }
+.ps-grid { display: grid; grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr); align-items: start; gap: 16px; }
+.ps-column { display: grid; gap: 12px; min-inline-size: 0; }
+.ps-page .ps-card, .ps-page .ps-summary { border-radius: 12px; padding: 18px; }
+.ps-page .ps-card { background: var(--vr-surface); color: var(--vr-ink); border: 1px solid var(--vr-border); }
+.ps-page .ps-summary { background: #1a2332; color: #fff; outline: 1px solid #49627d; outline-offset: -6px; }
+.ps-page .ps-summary h3 { color: inherit; }
+.ps-summary strong { font-size: 22px; display: block; }
+.ps-summary span { color: #ccd5df; }
+.ps-presets, .ps-weekdays, .ps-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ps-presets { margin-block-end: 14px; }
+.ps-presets .MuiButton-root { min-inline-size: 48px; }
+.ps-page fieldset { margin: 14px 0 0; padding: 0; border: 0; min-inline-size: 0; }
+.ps-weekdays .MuiFormControlLabel-root { margin: 0; min-block-size: 44px; }
+.ps-facts { margin: 0; }
+.ps-facts div { display: flex; justify-content: space-between; gap: 12px; padding-block: 8px; border-block-end: 1px solid var(--vr-border); }
+.ps-facts dd { margin: 0; }
+.ps-days { display: grid; list-style: none; margin: 0; padding: 0; }
+.ps-days li { display: grid; grid-template-columns: minmax(90px, .7fr) minmax(0, 1.3fr); gap: 12px; padding-block: 10px; }
+.ps-days li + li { border-block-start: 1px solid var(--vr-border); }
+.ps-days time { font-weight: 650; }
+.ps-days small { display: block; }
+.ps-days small, .ps-muted { color: var(--vr-muted); }
+.ps-actions { align-items: center; padding-block: 16px; }
+.ps-actions > p, .ps-actions > .MuiAlert-root { flex-basis: 100%; margin: 0; }
+.bd-learner .ps-page .ps-primary:not(.Mui-disabled) { background: #49627d; color: #fff; }
+.bd-learner .ps-page .ps-primary:not(.Mui-disabled):hover { background: #3d536c; }
+@media (max-width: 760px) {
+  .ps-grid { grid-template-columns: minmax(0, 1fr); }
+  .ps-page .ps-card, .ps-page .ps-summary { padding: 14px; }
+}
+.bd-learner .ps-page .MuiOutlinedInput-notchedOutline { border: 1px solid var(--vr-outline, #718096); }
+.bd-learner .ps-page .Mui-focused .MuiOutlinedInput-notchedOutline { border: 2px solid var(--vr-focus); }

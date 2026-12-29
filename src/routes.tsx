@@ -18,6 +18,7 @@ import { ProfilePage, SubscriptionPage, UnpublishedSection } from "@/components/
 import { AdminReviewPage } from "@/components/features/bandora/panel/admin/admin-review-page";
 import { PlacementPage } from "@/components/features/bandora/panel/placement/placement-page";
 import { PlacementResultPage } from "@/components/features/bandora/panel/placement/result-page";
+import { PlanSetupPage } from "@/components/features/bandora/panel/plan/plan-setup-page";
 import { PlanPage } from "@/components/features/bandora/panel/plan/plan-page";
 import { PracticePage } from "@/components/features/bandora/panel/practice/practice-page";
 import { AssistantPage } from "@/components/features/bandora/panel/assistant/assistant-page";
@@ -110,6 +111,7 @@ export function AppRoutes() {
           <Route path="lessons/:nodeId" element={<LessonStubPage />} />
           <Route path="notifications" element={<NotificationsPage />} />
           <Route path="placement/result" element={<PlacementResultPage />} />
+          <Route path="placement/plan" element={<PlanSetupPage />} />
           <Route path="plan" element={<PlanPage />} />
           <Route path="practice" element={<PracticePage />} />
           <Route path="feedback" element={<UnpublishedSection titleKey="nav.feedback" />} />

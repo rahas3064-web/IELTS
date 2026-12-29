@@ -51,3 +51,13 @@
   .sp-page .sp-hero, .sp-body { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .sp-hero-progress { padding-inline-start: 0; border-inline-start: 0; border-block-start: 1px solid var(--vr-mist); padding-block-start: 12px; }
 }
+.sp-week-layout { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+.sp-week-main, .sp-week-tasks { min-inline-size: 0; display: grid; gap: 12px; }
+.sp-week-layout .sp-hero { grid-template-columns: minmax(0, 1fr); }
+.sp-week-layout .sp-hero-progress { padding-inline-start: 0; border-inline-start: 0; border-block-start: 1px solid var(--vr-mist); padding-block-start: 12px; }
+.sp-week-layout .sp-dates { gap: 4px; padding-block-start: 8px; }
+.sp-week-layout .sp-dates .MuiButton-root { flex-direction: column; min-inline-size: 48px; }
+.sp-week-layout .sp-dates small { font-size: 11px; }
+@media (max-width: 760px) {
+  .sp-week-layout { grid-template-columns: minmax(0, 1fr); }
+}

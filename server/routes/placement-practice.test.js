@@ -304,7 +304,7 @@ describe("free vs premium practice", () => {
 });
 
 describe("placement result and plan", () => {
-  it("rounds the demo bands to 5.5 and writes a plan only when asked", async () => {
+  it("keeps the existing legacy result and uses only compatible validated evidence for planning", async () => {
     const { device, userId } = await learner();
     await t.db.query(
       `update learner_profiles set target_band = 6.5, exam_date = '2027-03-06', exam_date_precision = 'exact' where user_id = $1`,
@@ -345,13 +345,36 @@ describe("placement result and plan", () => {
     expect(idle.json.plan).toBeNull();
     expect((await t.db.query("select count(*)::int as n from study_plans where user_id = $1", [userId])).rows[0].n).toBe(before.rows[0].n);
 
-    const saved = await device.request("POST", "/api/placement/plan");
-    expect(saved.status).toBe(201);
-    expect(saved.json).toMatchObject({ chapterFrom: 5.5, chapterTo: 6, lessons: 3, days: 5, priority: ["writing", "reading", "speaking", "listening"] });
-    const again = await device.request("GET", "/api/placement/result");
-    const current = await device.request("GET", "/api/plan");
-    expect(current.json.plan.id).toBe(saved.json.id);
-    expect(again.json.overall).toBe(5.5);
-    expect((await t.db.query("select count(*)::int as n from study_plans where user_id = $1 and status = 'active'", [userId])).rows[0].n).toBe(1);
+    const general = await t.db.query(
+      "insert into placement_versions (exam_type, version_no, status, reviewed_at) values ('general', 99, 'published', now()) returning id",
+    );
+    await t.db.query(
+      "insert into placement_attempts (user_id, version_id, status, completed_at) values ($1,$2,'completed',now() + interval '1 minute')",
+      [userId,general.rows[0].id],
+    );
+    const preview = await device.request("GET", "/api/placement/plan/preview");
+    expect(preview.status).toBe(200);
+    expect(preview.json).toMatchObject({ sourceId: attempt.rows[0].id, supportedBands: [], examType: "academic" });
+    expect((await device.request("POST", "/api/placement/plan")).status).toBe(400);
+    expect((await device.request("GET", "/api/plan")).json.plan).toBeNull();
   });
+});
+
+it("never fills a newer compatible attempt with a previous scored recording", async () => {
+  const { device, userId } = await learner();
+  await t.db.query("update learner_profiles set exam_type='academic' where user_id=$1", [userId]);
+  const { rows: [version] } = await t.db.query("insert into placement_versions (exam_type,version_no) values ('academic',111) returning id");
+  const { rows: [section] } = await t.db.query("insert into placement_sections (version_id,skill,time_limit_sec) values ($1,'speaking',90) returning id", [version.id]);
+  await t.db.query("insert into question_types (key,skill,name_fa,name_en,official_description) values ('plan_speaking','speaking','گفتار','Speaking','Synthetic test')");
+  const { rows: [item] } = await t.db.query("insert into content_items (skill,exam_type,question_type,stem) values ('speaking','academic','plan_speaking','{}') returning id");
+  await t.db.query("insert into placement_section_items (section_id,item_id) values ($1,$2)", [section.id,item.id]);
+  const older = await t.db.query("insert into placement_attempts (user_id,version_id,status,completed_at) values ($1,$2,'completed',now()) returning id", [userId,version.id]);
+  const { rows: [score] } = await t.db.query("insert into placement_skill_attempts (attempt_id,skill,status,started_at,deadline_at,completed_at,band) values ($1,'speaking','completed',now(),now(),now(),5) returning id", [older.rows[0].id]);
+  await t.db.query("insert into speaking_recordings (user_id,context_type,context_id,question_item_id,storage_key,mime,bytes,duration_sec,score_state,criteria,band) values ($1,'placement',$2,$3,'isolated-fixture','audio/webm',1,1,'scored','{\"PR\":5}',5)", [userId,score.id,item.id]);
+  const initial = await device.request("GET", "/api/placement/plan/preview");
+  expect(initial.json.supportedBands).toEqual([{ skill:"speaking", band:5 }]);
+  const newer = await t.db.query("insert into placement_attempts (user_id,version_id,status,completed_at) values ($1,$2,'completed',now()+interval '1 minute') returning id", [userId,version.id]);
+  await t.db.query("insert into placement_skill_attempts (attempt_id,skill,status,started_at,deadline_at,completed_at) values ($1,'speaking','completed',now(),now(),now())", [newer.rows[0].id]);
+  const fresh = await device.request("GET", "/api/placement/plan/preview");
+  expect(fresh.json).toMatchObject({sourceId:newer.rows[0].id,supportedBands:[]});
 });

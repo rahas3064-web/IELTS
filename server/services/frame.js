@@ -89,11 +89,12 @@ const FRAME_SQL = `
            count(*) filter (where t.status = 'done')::int as done,
            coalesce(json_agg(json_build_object(
              'id', t.id, 'titleFa', t.title_fa, 'titleEn', t.title_en,
-             'skill', t.skill, 'kind', t.kind, 'minutes', t.minutes, 'status', t.status, 'sort', t.sort
+             'skill', t.skill, 'kind', t.kind, 'minutes', t.minutes, 'status', t.status, 'sort', t.sort,
+             'setId', case when t.ref_type = 'practice_set' then t.ref_id end
            ) order by t.sort, t.id), '[]'::json) as tasks
     from study_plans sp
     join plan_tasks t on t.plan_id = sp.id
-    where sp.user_id = q.id and sp.status = 'active' and (sp.week_start = $3::date or sp.inputs->>'scheduleVersion' = 'rolling-v1') and t.day = $2::date
+    where sp.user_id = q.id and sp.status = 'active' and (sp.week_start = $3::date or sp.inputs->>'scheduleVersion' = 'rolling-v1') and t.day = $2::date and (t.status <> 'skipped' or not (sp.inputs ? 'confirmation'))
   ) plan`;
 
 /**

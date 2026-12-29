@@ -39,7 +39,7 @@ export type FrameData = {
   planToday: { total: number; done: number };
   planDetails?: {
     hasPlan: boolean;
-    tasks: { id: string; titleFa: string; titleEn: string; skill: "listening" | "reading" | "writing" | "speaking" | null; kind?: "review" | "skill_set" | "exam_part" | "mock" | "placement"; minutes: number; status: "pending" | "done" | "skipped"; sort: number }[];
+    tasks: { id: string; titleFa: string; titleEn: string; skill: "listening" | "reading" | "writing" | "speaking" | null; kind?: "review" | "skill_set" | "exam_part" | "mock" | "placement"; minutes: number; status: "pending" | "done" | "skipped"; sort: number; setId?: string | null }[];
   };
   dailyGoal: { done: number; total: number };
   path: {

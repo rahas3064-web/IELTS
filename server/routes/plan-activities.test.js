@@ -23,23 +23,56 @@ async function practiceSet(skill, userId) {
   return { itemId:item.id,setId:set.id };
 }
 
-it("starts a newly created plan today, carries a scheduled task over the week boundary and reads persisted tasks", async () => {
+it("previews without writes, confirms once under concurrent retries and preserves completed work during revision", async () => {
   const offset = (6 - weekdayIndex(tehranDay(t.clock.now())) + 7) % 7;
   t.clock.advance(offset * 86400);
   const { device, userId } = await learner();
-  const {rows:[version]} = await t.db.query("insert into placement_versions(exam_type,version_no,status,reviewed_at) values('academic',999,'published',now()) returning id");
-  await t.db.query("insert into placement_attempts(user_id,version_id,status,completed_at) values($1,$2,'completed',now())", [userId,version.id]);
-  expect((await device.request("POST","/api/placement/plan")).status).toBe(201);
+  const other = await learner();
   const today = tehranDay(t.clock.now());
-  const view = await device.request("GET","/api/plan");
-  expect(view.json.plan.today).toBe(today);
-  expect(view.json.plan.tasks.map(task=>task.day)).toEqual([today,addDays(today,1),addDays(today,2)]);
-  expect((await device.request("GET","/api/frame")).json.planToday).toMatchObject({total:1,done:0});
+  const { setId, itemId } = await practiceSet("reading", userId);
+  const previewPath = "/api/placement/plan/preview?minutes=15&days=0,6";
+  const first = await device.request("GET", previewPath);
+  expect(first.status).toBe(200);
+  expect(first.json).toMatchObject({ sourceId: null, targetBand: null, scheduledMinutes: 10 });
+  expect(first.json.days).toHaveLength(7);
+  expect(first.json.days[0]).toMatchObject({ day: today, tasks: [{ setId }] });
+  expect(first.json.days[1].day).toBe(addDays(today,1));
+  expect(first.json.days[2].state).toBe("rest");
+  expect((await device.request("GET", "/api/plan")).json.plan).toBeNull();
+  const payload = { dailyMinutes: 15, studyDays: [0,6], version: first.json.version };
+  const path = "/api/placement/plan";
+  expect((await other.device.request("POST", path, { body:payload })).status).toBe(409);
+  expect((await other.device.request("GET", "/api/plan")).json.plan).toBeNull();
+  const saved = await Promise.all([device.request("POST", path, {body:payload}), device.request("POST", path, {body:payload})]);
+  expect(saved.map((response) => response.status).sort()).toEqual([200,201]);
+  const planId = saved[0].json.id;
+  expect(saved[1].json.id).toBe(planId);
+  expect((await device.request("GET","/api/frame")).json.planDetails.tasks[0]).toMatchObject({setId, minutes:10});
+  const started = await device.request("POST", "/api/practice/sets/" + setId + "/attempts", {body:{}});
+  expect(started.status).toBe(201);
+  const submitted = await device.request("POST", "/api/practice/attempts/" + started.json.attemptId + "/submit", {body:{answers:[{itemId,value:"yes"}]}});
+  expect(submitted.status).toBe(200);
+  const before = (await device.request("GET", "/api/plan")).json.plan.tasks[0];
+  expect(before).toMatchObject({status:"done", setId, practiceResult:{rawScore:1,maxScore:1}});
+  expect((await device.request("GET", previewPath)).json.scheduledMinutes).toBe(0);
+  await t.db.query("insert into practice_sets (kind,skill,exam_type,question_type,title_fa,title_en,est_minutes,is_free,status,reviewed_at) values ('skill_set','reading','both','plan_reading','مرور خواندن','Reading review',10,true,'published',now())");
+  await t.db.query("insert into practice_set_items(set_id,item_id) select id,$1 from practice_sets where exam_type='both' and question_type='plan_reading'", [itemId]);
   t.clock.advance(86400);
-  const next = await device.request("GET","/api/frame");
-  expect(tehranWeekStart(t.clock.now())).not.toBe(tehranWeekStart(new Date(new Date(t.clock.now()).getTime()-86400000)));
-  expect(next.json.planToday).toMatchObject({total:1,done:0});
-  expect(next.json.planDetails.tasks[0].skill).toBe("reading");
+  const revised = await device.request("GET", previewPath);
+  expect(revised.json.days[0].day).toBe(addDays(today,1));
+  expect(revised.json.days[0].tasks).toHaveLength(1);
+  expect((await device.request("POST",path,{body:{...payload,version:"0".repeat(64)}})).status).toBe(409);
+  expect((await device.request("GET", "/api/plan")).json.plan.tasks).toHaveLength(1);
+  expect((await device.request("POST",path,{body:{...payload,version:revised.json.version}})).status).toBe(201);
+  const view = (await device.request("GET", "/api/plan")).json.plan;
+  expect(view.id).toBe(planId);
+  expect(view.tasks).toHaveLength(2);
+  expect(view.tasks[0]).toEqual(before);
+  expect(view.tasks[1]).toMatchObject({day:addDays(today,1),status:"pending"});
+  expect((await device.request("GET","/api/frame")).json.planToday).toMatchObject({total:1,done:0});
+  await t.db.query("update learner_profiles set exam_date_precision='exact', exam_date=$2 where user_id=$1", [userId,addDays(today,2)]);
+  const limited = await device.request("GET", previewPath);
+  expect(limited.json.days.slice(1).every((day) => day.state === "exam" && day.tasks.length === 0)).toBe(true);
 });
 
 it("marks exactly one matching due activity after a real completed practice, not a future or other learner task", async () => {

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { CalendarDays, Check } from "lucide-react";
-import { useAuth } from "@/src/auth/auth-provider";
 import { api } from "@/src/lib/api-client";
 import { useT } from "@/src/i18n";
 import { EmptyStudyPlan, SavedPlanDashboard, type PlanActivity } from "./saved-plan-dashboard";
+import type { ScheduleDay } from "./plan-setup-page";
 import { CardSkeleton, ErrorState } from "@/components/features/bandora/panel/ui/states";
 
 type SkillName = "listening" | "reading" | "writing" | "speaking";
@@ -20,6 +20,8 @@ type Plan = {
   tasks?: PlanActivity[];
   targetBand?: number | null;
   dailyMinutes?: number | null;
+  schedule?: ScheduleDay[];
+  newerPlacement?: boolean;
 };
 type PlanState =
   | { status: "loading" | "error" | "empty" }
@@ -28,8 +30,6 @@ type PlanState =
 /** `/app/plan`: reads the saved plan. It does not write one. */
 export function PlanPage() {
   const { t, digits } = useT();
-  const { me } = useAuth();
-  const assessed = Boolean(me?.placementCompleted);
   const [state, setState] = useState<PlanState>({ status: "loading" });
   const [request, setRequest] = useState(0);
 
@@ -52,8 +52,8 @@ export function PlanPage() {
   }
 
   const plan = state.status === "populated" ? state.plan : null;
-  if (plan?.today && Array.isArray(plan.tasks)) return <SavedPlanDashboard today={plan.today} tasks={plan.tasks} targetBand={plan.targetBand} dailyMinutes={plan.dailyMinutes} />;
-  if (state.status === "empty") return <EmptyStudyPlan assessed={assessed} />;
+  if (plan?.today && Array.isArray(plan.tasks)) return <SavedPlanDashboard today={plan.today} tasks={plan.tasks} targetBand={plan.targetBand} dailyMinutes={plan.dailyMinutes} scheduleDays={plan.schedule} newerPlacement={plan.newerPlacement} />;
+  if (state.status === "empty") return <EmptyStudyPlan />;
   const band = (value: number | null) => (value == null ? "" : digits(value.toFixed(1)));
   return (
     <section className="bd-planpage">

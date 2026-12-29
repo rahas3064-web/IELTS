@@ -3,9 +3,10 @@ import express from "express";
 import { ApiError } from "../core/errors.js";
 import { parseBody, v } from "../core/validate.js";
 import { scoreCriteria } from "../avalai.js";
-import { addDays, daysBetween, tehranDay, tehranWeekStart } from "../core/tehran-time.js";
+import { daysBetween, tehranDay } from "../core/tehran-time.js";
 import { ensureBandTables, lookupBand, scaleRaw } from "../services/band-tables.js";
 import { publicItem } from "../services/content-bank.js";
+import { activeStudyPlan, confirmStudyPlan, eligiblePlanSets, loadPlanPreview, planSettings } from "../services/study-plan.js";
 import { overallBand } from "./mocks.js";
 import { wrap } from "./util.js";
 
@@ -446,15 +447,16 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
 
   const SKILL_ORDER = ["listening", "reading", "writing", "speaking"];
 
-  async function latestResult(userId, now) {
-    const attempt = await ctx.db.query(
-      `select a.id, a.overall_band from placement_attempts a
+  async function latestResult(userId, now, compatible = false, db = ctx.db) {
+    const attempt = await db.query(
+      `select a.id, a.completed_at from placement_attempts a
        where a.user_id = $1 and a.status = 'completed'
-       order by a.completed_at desc limit 1`,
-      [userId],
+       and (not $2::boolean or exists (select 1 from placement_versions v join learner_profiles lp on lp.exam_type = v.exam_type where v.id = a.version_id and lp.user_id = a.user_id))
+       order by a.completed_at desc, a.id desc limit 1`,
+      [userId, compatible],
     );
     if (!attempt.rows[0]) return null;
-    const skills = await ctx.db.query(
+    const skills = await db.query(
       "select skill, band from placement_skill_attempts where attempt_id = $1",
       [attempt.rows[0].id],
     );
@@ -464,7 +466,7 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
     const known = ordered.filter((row) => row.band != null).map((row) => row.band);
     const top = known.length ? Math.max(...known) : null;
     const low = known.length ? Math.min(...known) : null;
-    const profile = await ctx.db.query(
+    const profile = await db.query(
       `select target_band, to_char(exam_date, 'YYYY-MM-DD') as exam_date, exam_date_precision
        from learner_profiles where user_id = $1`,
       [userId],
@@ -474,6 +476,7 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
     const dated = row.exam_date_precision === "exact" && row.exam_date ? row.exam_date : null;
     return {
       attemptId: attempt.rows[0].id,
+      ...(compatible ? { completedAt: attempt.rows[0].completed_at } : {}),
       estimate: true,
       official: false,
       overall,
@@ -488,24 +491,9 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
     };
   }
 
-  function planBody(result) {
-    const ranked = [...result.skills].sort((a, b) => (a.band ?? 9) - (b.band ?? 9) || SKILL_ORDER.indexOf(a.skill) - SKILL_ORDER.indexOf(b.skill));
-    return {
-      chapterFrom: result.overall,
-      chapterTo: result.overall == null ? null : Math.min(9, result.overall + 0.5),
-      lessons: 3,
-      minuteMin: 5,
-      minuteMax: 10,
-      days: 5,
-      activeDays: [0, 1, 2, 3, 4],
-      priority: ranked.map((row) => row.skill),
-      bands: Object.fromEntries(result.skills.map((row) => [row.skill, row.band])),
-    };
-  }
-
-  // This projection belongs to the report. The stored bands still drive the existing plan.
-  async function reportView(result, userId) {
-    const { rows } = await ctx.db.query(
+  // Shared evidence projection for the report and compatible plan source.
+  async function reportView(result, userId, db = ctx.db) {
+    const { rows } = await db.query(
       `select s.skill, s.raw_score, s.max_score,
               exists (
                 select 1 from placement_answers a
@@ -549,49 +537,71 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
     "/placement/result",
     auth,
     wrap(async (req, res) => {
-      const result = await latestResult(req.user.id, ctx.now());
+      const result = await latestResult(req.user.id, ctx.now(), req.query.view === "report");
       if (!result) throw new ApiError(404, "not_found");
       res.json(req.query.view === "report" ? await reportView(result, req.user.id) : result);
     }),
   );
 
-  router.post(
-    "/placement/plan",
-    ctx.originGuard,
-    auth,
-    wrap(async (req, res) => {
-      const result = await latestResult(req.user.id, ctx.now());
-      if (!result) throw new ApiError(404, "not_found");
-      const body = planBody(result);
-      const today = tehranDay(ctx.now());
-      const week = tehranWeekStart(ctx.now());
-      const id = await ctx.db.transaction(async (tx) => {
-        await tx.query("update study_plans set status = 'superseded' where user_id = $1 and status = 'active'", [req.user.id]);
-        const plan = await tx.query(
-          `insert into study_plans (user_id, week_start, path, phase, inputs) values ($1, $2, 'auto', 1, $3::jsonb) returning id`,
-          [req.user.id, week, JSON.stringify({ ...body, scheduleVersion: "rolling-v1" })],
-        );
-        const titles = { listening: "شنیدن", reading: "خواندن", writing: "نوشتن", speaking: "صحبت کردن" };
-        for (const [index, skill] of body.priority.slice(0, 3).entries()) {
-          const day = addDays(today, index);
-          await tx.query(
-            `insert into plan_tasks (plan_id, day, sort, skill, kind, title_fa, title_en, minutes, original_day, match_rule)
-             values ($1, $2, $3, $4, 'review', $5, $6, 10, $2, 'skill')`,
-            [plan.rows[0].id, day, index, skill, titles[skill], skill],
-          );
-        }
-        return plan.rows[0].id;
-      });
-      res.status(201).json({ id, ...body });
-    }),
-  );
+  async function planEvidence(db, userId, now) {
+    const result = await latestResult(userId, now, true, db);
+    if (!result) return null;
+    const evidence = await reportView(result, userId, db);
+    const { rows } = await db.query(
+      `select distinct i.question_type from placement_skill_attempts a
+       join placement_attempts p on p.id = a.attempt_id
+       join placement_answers ans on ans.skill_attempt_id = a.id
+       join placement_section_items si on si.item_id = ans.item_id
+       join placement_sections ps on ps.id = si.section_id and ps.version_id = p.version_id and ps.skill = a.skill
+       join content_items i on i.id = ans.item_id
+       where a.attempt_id = $1 and a.skill = 'reading' and a.status = 'completed'
+         and ans.is_correct = false and btrim(coalesce(ans.answer ->> 'value', '')) <> ''
+         and i.status = 'published' and not i.is_dev_fixture`,
+      [result.attemptId],
+    );
+    return { ...evidence, missedReadingTypes: rows.map((row) => row.question_type) };
+  }
+
+  const preferencesSchema = {
+    dailyMinutes: v.integer({ min: planSettings.minutes[0], max: planSettings.minutes[1] }),
+    studyDays: v.array(v.integer({ min: 0, max: 6 }), { min: 1, max: 7, unique: true }),
+  };
+
+  router.get("/placement/plan/preview", auth, wrap(async (req, res) => {
+    const userId = req.user.id;
+    const now = ctx.now();
+    const preferences = req.query.minutes === undefined && req.query.days === undefined ? undefined : parseBody(v.object(preferencesSchema), {
+      dailyMinutes: typeof req.query.minutes === "string" && /^\d{1,3}$/.test(req.query.minutes) ? Number(req.query.minutes) : null,
+      studyDays: typeof req.query.days === "string" && /^[0-6](,[0-6]){0,6}$/.test(req.query.days) ? req.query.days.split(",").map(Number) : null,
+    });
+    const current = await activeStudyPlan(ctx.db, userId);
+    const evidence = await planEvidence(ctx.db, userId, now);
+    res.set("Cache-Control", "no-store").json(await loadPlanPreview(ctx.db, { userId, now, preferences, evidence, current }));
+  }));
+
+  router.post("/placement/plan", ctx.originGuard, auth, wrap(async (req, res) => {
+    const preferences = parseBody(v.object({ ...preferencesSchema, version: v.string({ pattern: /^[a-f0-9]{64}$/ }) }), req.body);
+    const userId = req.user.id;
+    const saved = await ctx.db.transaction(async (tx) => {
+      await tx.query("select id from users where id = $1 for update", [userId]);
+      const now = ctx.now();
+      const current = await activeStudyPlan(tx, userId);
+      if (current?.inputs.confirmation === preferences.version) return { id: current.id, replay: true };
+      const evidence = await planEvidence(tx, userId, now);
+      const preview = await loadPlanPreview(tx, { userId, now, preferences, evidence, current });
+      if (preview.version !== preferences.version || preview.scheduledMinutes === 0) throw new ApiError(409, "conflict");
+      const id = await confirmStudyPlan(tx, { userId, now, current, preview });
+      return { id, replay: false };
+    });
+    res.status(saved.replay ? 200 : 201).json({ id: saved.id });
+  }));
 
   router.get(
     "/plan",
     auth,
     wrap(async (req, res) => {
       const { rows } = await ctx.db.query(
-        `select p.id, p.inputs, to_char(p.week_start, 'YYYY-MM-DD') as week_start, lp.target_band, lp.daily_minutes from study_plans p left join learner_profiles lp on lp.user_id = p.user_id where p.user_id = $1 and p.status = 'active' order by p.week_start desc limit 1`,
+        `select p.id, p.inputs, to_char(p.week_start, 'YYYY-MM-DD') as week_start, p.updated_at, lp.target_band, lp.exam_type, lp.daily_minutes from study_plans p left join learner_profiles lp on lp.user_id = p.user_id where p.user_id = $1 and p.status = 'active' order by p.week_start desc limit 1`,
         [req.user.id],
       );
       if (!rows[0]) return res.json({ plan: null });
@@ -599,14 +609,22 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
         `select t.id, to_char(t.day, 'YYYY-MM-DD') as day, t.title_fa as "titleFa", t.title_en as "titleEn",
           t.skill, t.minutes, t.status, t.sort, t.kind, t.why_fa as "whyFa", t.why_en as "whyEn",
           t.done_at as "completedAt",
+          case when t.ref_type = 'practice_set' then t.ref_id end as "setId",
           case when a.id is not null then json_build_object('status', a.status, 'rawScore', a.raw_score, 'maxScore', a.max_score) else null end as "practiceResult"
          from plan_tasks t
          left join practice_attempts a on a.id = t.done_attempt_id and a.user_id = $2 and t.status = 'done' and a.completed_at is not null
-         where t.plan_id = $1 order by t.day, t.sort, t.id`,
-        [rows[0].id, req.user.id],
+         where t.plan_id = $1 and (t.status <> 'skipped' or not $3::boolean) order by t.day, t.sort, t.id`,
+        [rows[0].id, req.user.id, Boolean(rows[0].inputs.confirmation)],
       );
 
-      res.json({ plan: { id: rows[0].id, ...rows[0].inputs, today: tehranDay(ctx.now()), weekStart: rows[0].week_start, targetBand: rows[0].target_band == null ? null : Number(rows[0].target_band), dailyMinutes: rows[0].daily_minutes, tasks } });
+      const latest = rows[0].inputs.schedule ? await latestResult(req.user.id, ctx.now(), true) : null;
+      const newerPlacement = Boolean(latest && latest.attemptId !== rows[0].inputs.sourceId && new Date(latest.completedAt) > new Date(rows[0].updated_at));
+      if (tasks.some((task) => task.status === "pending" && task.setId)) {
+        const open = await eligiblePlanSets(ctx.db, req.user.id, ctx.now(), rows[0].exam_type);
+        const ids = new Set(open.map((set) => set.id));
+        for (const task of tasks) if (task.status === "pending" && task.setId) task.unavailable = !ids.has(task.setId);
+      }
+      res.json({ plan: { id: rows[0].id, ...rows[0].inputs, today: tehranDay(ctx.now()), weekStart: rows[0].week_start, targetBand: rows[0].target_band == null ? null : Number(rows[0].target_band), dailyMinutes: rows[0].inputs.dailyMinutes ?? rows[0].daily_minutes, newerPlacement, tasks } });
     }),
   );
 

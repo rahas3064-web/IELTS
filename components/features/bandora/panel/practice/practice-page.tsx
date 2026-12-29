@@ -1,16 +1,20 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import Link from "@/components/link";
 import { api, ApiClientError } from "@/src/lib/api-client";
 import { errorText } from "@/src/lib/error-message";
 import { useT } from "@/src/i18n";
 
 type SetCard = { id: string; skill: string; title: string; partNo: number | null; isFree: boolean; locked: boolean; estMinutes: number };
-type Item = { id: string; stem: { prompt: string; options?: string[] } };
+type Item = { id: string; passage?: string; stem: { prompt: string; options?: string[] } };
 
 /** `/app/practice`: published sets only. Paid sets stay locked. */
 export function PracticePage() {
   const i18n = useT();
-  const { t } = i18n;
+  const { t, locale } = i18n;
+  const [params] = useSearchParams();
+  const selected = params.get("set");
+  const skill = params.get("skill");
   const [sets, setSets] = useState<SetCard[] | null>(null);
   const [items, setItems] = useState<Item[] | null>(null);
   const [attemptId, setAttemptId] = useState<string | null>(null);
@@ -63,6 +67,7 @@ export function PracticePage() {
     }
   }
 
+  const matching = sets?.filter((set) => selected ? set.id === selected : !skill || set.skill === skill);
   return (
     <section className="bd-card bd-stack">
       <h2 className="bd-title">{t("nav.practice")}</h2>
@@ -79,7 +84,9 @@ export function PracticePage() {
         </p>
       ) : null}
       {result ? <p>{result}</p> : null}
-      {!items ? (sets ?? []).map((set) => (
+      {selected && !items && <Link href="/app/practice">{locale === "fa" ? "همهٔ تمرین‌ها" : "All practice"}</Link>}
+      {selected && matching?.length === 0 && <p role="status">{locale === "fa" ? "این تمرین در دسترس نیست." : "This practice is unavailable."}</p>}
+      {!items ? (matching ?? []).map((set) => (
         <article key={set.id} className="bd-stack">
           <p>{set.title}{set.partNo ? ` · ${t("practice.part", { n: set.partNo })}` : ""}</p>
           {set.locked ? <p className="bd-hint">{t("practice.locked")}</p> : null}
@@ -92,7 +99,8 @@ export function PracticePage() {
       )) : null}
       {items?.map((item) => (
         <label key={item.id} className="bd-field">
-          <span>{item.stem.prompt}</span>
+          {item.passage && <span dir="ltr" lang="en" style={{ whiteSpace: "pre-line" }}>{item.passage}</span>}
+          <span dir="ltr" lang="en">{item.stem.prompt}</span>
           {item.stem.options ? (
             <select className="bd-input" value={values[item.id] ?? ""} onChange={(event) => setValues({ ...values, [item.id]: event.target.value })}>
               <option value="" />
