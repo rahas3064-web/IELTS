@@ -7,7 +7,8 @@ import { examCountdown } from "./exam-countdown.js";
 import { buildPath, groupNodes } from "./path.js";
 import { dailyGoal, deriveCachedStreak, optionsFromRow } from "./streak.js";
 
-const WEEK_ACTIVITY_SQL = `
+export function weekActivitySql({ requirePracticeAnswer = false } = {}) {
+  return `
   select day::text, json_agg(json_build_object(
     'type', kind, 'sourceId', source_id, 'titleFa', title_fa, 'titleEn', title_en, 'skill', skill, 'completedAt', completed_at
   ) order by completed_at, source_id) as activities
@@ -24,7 +25,7 @@ const WEEK_ACTIVITY_SQL = `
         from practice_attempts pa
         left join practice_sets ps on ps.id = pa.set_id
         where pa.user_id = q.id and pa.completed_at is not null
-          and (pa.status <> 'scoring_failed' or exists (select 1 from practice_answers ans where ans.attempt_id = pa.id and length(btrim(coalesce(ans.answer->>'value', ''))) > 0))
+          and (${requirePracticeAnswer ? 'false' : "pa.status <> 'scoring_failed'"} or exists (select 1 from practice_answers ans where ans.attempt_id = pa.id and length(btrim(coalesce(ans.answer->>'value', ''))) > 0))
       union all
       select 'placement_skill', s.id, null::text, null::text, s.skill, s.completed_at,
              (s.completed_at at time zone 'Asia/Tehran')::date
@@ -41,6 +42,7 @@ const WEEK_ACTIVITY_SQL = `
     ) events
     where day is not null) as source
   where day between $3::date and $2::date group by day`;
+}
 
 const FRAME_SQL = `
   select
@@ -55,7 +57,7 @@ const FRAME_SQL = `
     plan.total as plan_total,
     plan.done as plan_done,
     plan.tasks as plan_tasks,
-    (select coalesce(json_agg(weekly), '[]'::json) from (${WEEK_ACTIVITY_SQL}) weekly) as week_activity,
+    (select coalesce(json_agg(weekly), '[]'::json) from (${weekActivitySql()}) weekly) as week_activity,
     exists (select 1 from study_plans sp where sp.user_id = q.id and sp.status = 'active' and (sp.week_start = $3::date or sp.inputs->>'scheduleVersion' = 'rolling-v1')) as plan_exists,
     exists (
       select 1 from placement_attempts a where a.user_id = q.id and a.status = 'completed'

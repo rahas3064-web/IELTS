@@ -13,7 +13,7 @@ describe("sidebar structure (spec S2)", () => {
   it("has the two grouped sections in order", () => {
     expect(SIDEBAR_GROUPS.map((group) => group.labelKey)).toEqual(["nav.group.main", "nav.group.analysis"]);
     expect(SIDEBAR_GROUPS[0].items.map((item) => item.href)).toEqual(["/app", "/app/learning-path", "/app/plan", "/app/practice", "/app/mock"]);
-    expect(SIDEBAR_GROUPS[1].items.map((item) => item.href)).toEqual(["/app/assistant"]);
+    expect(SIDEBAR_GROUPS[1].items.map((item) => item.href)).toEqual(["/app/progress", "/app/assistant"]);
   });
 
   it("puts profile and subscription in the bottom group", () => {
@@ -37,6 +37,7 @@ describe("mobile bottom navigation", () => {
     expect(MORE_ITEMS.map((item) => item.href)).toEqual([
       "/app/plan",
       "/app/mock",
+      "/app/progress",
       "/app/profile",
       "/app/subscription",
     ]);

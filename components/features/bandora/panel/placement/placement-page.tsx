@@ -1,3 +1,4 @@
+import { Wordmark } from "@/components/features/bandora/wordmark";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Radio } from "@mui/material";
@@ -204,7 +205,7 @@ function PlacementPlayer() {
     })}>
       <header className="placement-header">
         <div className="placement-header__inner">
-          <span className="placement-wordmark" dir="ltr">bandora<span>.</span></span>
+          <span className="placement-wordmark" dir="ltr"><Wordmark /></span>
           <ol className="placement-skills" aria-label={c.title}>
             {order.map((name) => {
               const done = skills.some((skill) => skill.skill === name && skill.status === "completed");

@@ -7,6 +7,7 @@ import { daysBetween, tehranDay } from "../core/tehran-time.js";
 import { ensureBandTables, lookupBand, scaleRaw } from "../services/band-tables.js";
 import { publicItem } from "../services/content-bank.js";
 import { activeStudyPlan, confirmStudyPlan, eligiblePlanSets, loadPlanPreview, planSettings } from "../services/study-plan.js";
+import { loadProgress, progressSkills } from "../services/progress.js";
 import { overallBand } from "./mocks.js";
 import { wrap } from "./util.js";
 
@@ -542,6 +543,21 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
       res.json(req.query.view === "report" ? await reportView(result, req.user.id) : result);
     }),
   );
+
+  router.get("/progress", auth, wrap(async (req, res) => {
+    const { period, skill, page } = req.query;
+    if ((period !== undefined && !["7", "30", "all"].includes(period)) ||
+        (skill !== undefined && !progressSkills.includes(skill)) ||
+        (page !== undefined && (typeof page !== "string" || !/^\d{1,3}$/.test(page)))) {
+      throw new ApiError(400, "validation_failed");
+    }
+    const now = ctx.now();
+    const result = await latestResult(req.user.id, now, true);
+    const assessment = result ? await reportView(result, req.user.id) : null;
+    res.set("Cache-Control", "private, no-store").json(await loadProgress(ctx.db, {
+      userId: req.user.id, now, assessment, period: period ?? "7", skill, page: Number(page ?? 0),
+    }));
+  }));
 
   async function planEvidence(db, userId, now) {
     const result = await latestResult(userId, now, true, db);

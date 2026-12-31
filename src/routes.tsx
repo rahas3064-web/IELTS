@@ -51,6 +51,7 @@ function Placeholder({ titleKey }: { titleKey: string }) {
 }
 
 const HomePage = lazy(() => import("@/components/features/bandora/panel/home-page").then(({ HomePage }) => ({ default: HomePage })));
+const ProgressPage = lazy(() => import("@/components/features/bandora/panel/progress/report").then(({ ProgressPage }) => ({ default: ProgressPage })));
 const LearningPathPage = lazy(() => import("@/components/features/bandora/panel/home/learning-path").then(({ LearningPathPage }) => ({ default: LearningPathPage })));
 
 const SupportTicketsPage = lazy(() => import("@/components/features/bandora/panel/support/support-tickets-page").then(({ SupportTicketsPage }) => ({ default: SupportTicketsPage })));
@@ -115,7 +116,7 @@ export function AppRoutes() {
           <Route path="plan" element={<PlanPage />} />
           <Route path="practice" element={<PracticePage />} />
           <Route path="feedback" element={<UnpublishedSection titleKey="nav.feedback" />} />
-          <Route path="progress" element={<UnpublishedSection titleKey="nav.progress" />} />
+          <Route path="progress/:skill?" element={<Suspense fallback={<CardSkeleton />}><ProgressPage /></Suspense>} />
           <Route path="mock" element={<MockPage />} />
           <Route path="support" element={<Suspense fallback={<CardSkeleton />}><SupportTicketsPage /></Suspense>} />
           <Route path="profile" element={<ProfilePage />} />

@@ -1,0 +1,8 @@
+.bandora-wordmark {
+  display: inline-block;
+  vertical-align: middle;
+  inline-size: 4.65em;
+  block-size: auto;
+  max-inline-size: 100%;
+}
+.dark .bandora-wordmark, [data-bandora-mui="dark"] .bandora-wordmark { filter: brightness(0) invert(1); }

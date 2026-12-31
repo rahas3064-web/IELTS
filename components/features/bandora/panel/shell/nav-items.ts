@@ -25,6 +25,7 @@ const learningPath = item("learningPath", "/app/learning-path", "nav.learningPat
 const plan = item("plan", "/app/plan", "nav.plan.short");
 const practice = item("practice", "/app/practice");
 const mock = item("mock", "/app/mock");
+const progress = item("progress", "/app/progress");
 const assistant = item("assistant", "/app/assistant");
 const profile = item("profile", "/app/profile");
 const subscription = item("subscription", "/app/subscription");
@@ -34,7 +35,7 @@ export type NavGroup = { id: "main" | "analysis"; labelKey: string; items: reado
 // Placement is deliberately absent: it is reached from the dashboard card.
 export const SIDEBAR_GROUPS: readonly NavGroup[] = [
   { id: "main", labelKey: "nav.group.main", items: [dashboard, learningPath, plan, practice, mock] },
-  { id: "analysis", labelKey: "nav.group.analysis", items: [assistant] },
+  { id: "analysis", labelKey: "nav.group.analysis", items: [progress, assistant] },
 ];
 
 export const SIDEBAR_BOTTOM: readonly NavItem[] = [profile, subscription];

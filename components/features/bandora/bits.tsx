@@ -1,3 +1,4 @@
+import { Wordmark } from "@/components/features/bandora/wordmark";
 import type { CSSProperties, MouseEvent } from "react";
 import Link from "@/components/link";
 import { CTA, langColors, type Lang } from "@/components/features/bandora/content";
@@ -8,7 +9,7 @@ export const estedad = "'Estedad','Vazirmatn',sans-serif";
 export function Logo({ style }: { style?: CSSProperties }) {
   return (
     <a href="#top" style={{ fontFamily: playfair, fontSize: 28, fontWeight: 600, color: "var(--landing-ink)", lineHeight: 1, direction: "ltr", ...style }}>
-      bandora<span style={{ color: "var(--landing-primary)" }}>.</span>
+      <Wordmark />
     </a>
   );
 }
