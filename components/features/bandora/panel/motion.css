@@ -69,3 +69,20 @@
     animation: bd-fade 200ms ease-out !important;
   }
 }
+
+/* These interactions belong to the learner workspace, outside tests and recording. */
+@media (prefers-reduced-motion: no-preference) {
+  .bd-learner :is(.rd-primary-action, .sp-primary, .lp-focus-action .MuiButton-root, .lp-chapter .lp-lesson, .pg-skill, .pg-action a) {
+    transition: scale 150ms cubic-bezier(.22, 1.18, .36, 1), background-color 120ms var(--bd-ease);
+  }
+  .bd-learner :is(.rd-primary-action, .sp-primary, .lp-focus-action .MuiButton-root, .lp-chapter .lp-lesson, .pg-skill, .pg-action a):active:not(:disabled,[aria-disabled="true"]) {
+    scale: .985;
+    transition-duration: 100ms, 120ms;
+  }
+  .bd-learner .pg-detail-entry > * { animation: bd-detail-settle 300ms var(--bd-ease); }
+}
+
+@keyframes bd-detail-settle {
+  from { translate: 0 3px; }
+  to { translate: 0 0; }
+}

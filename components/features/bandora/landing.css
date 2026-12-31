@@ -326,3 +326,10 @@ body:has(.bandora-landing) {
 @media (max-width: 460px) {
   .bandora-landing .bd-progress-labels { font-size: 24px; }
 }
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .bandora-landing .bd-feature-object {
+    transition: translate 300ms cubic-bezier(.22, 1, .36, 1);
+  }
+  .bandora-landing .bd-feature:hover .bd-feature-object { translate: 0 -2px; }
+}

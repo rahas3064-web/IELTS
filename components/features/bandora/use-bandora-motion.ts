@@ -66,43 +66,10 @@ export function useBandoraMotion(
 
     window.addEventListener("scroll", onScroll, { passive: true });
     const scrollTimer = window.setTimeout(onScroll, 350);
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let revealTimer = 0;
-    let observer: IntersectionObserver | undefined;
-
-    if (!reduce && "IntersectionObserver" in window) {
-      revealTimer = window.setTimeout(() => {
-        const root = rootRef.current;
-        if (!root || !alive) return;
-        observer = new IntersectionObserver(
-          (entries) => {
-            entries.forEach((entry) => {
-              if (!entry.isIntersecting) return;
-              const target = entry.target as HTMLElement;
-              target.style.opacity = "1";
-              target.style.transform = "none";
-              observer?.unobserve(target);
-            });
-          },
-          { threshold: 0.08 },
-        );
-        root.querySelectorAll<HTMLElement>("[data-reveal]").forEach((el) => {
-          const rect = el.getBoundingClientRect();
-          if (rect.top < window.innerHeight) return;
-          el.style.opacity = "0";
-          el.style.transform = "translateY(18px)";
-          el.style.transition = "opacity .8s ease, transform .8s ease";
-          observer?.observe(el);
-        });
-      }, 300);
-    }
-
     return () => {
       alive = false;
       window.removeEventListener("scroll", onScroll);
       window.clearTimeout(scrollTimer);
-      window.clearTimeout(revealTimer);
-      observer?.disconnect();
     };
   }, [rootRef, setTimeline]);
 }

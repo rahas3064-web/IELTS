@@ -75,17 +75,3 @@
   .lp-lesson > .lp-status { grid-column: 2; grid-row: 3; }
   .lp-chevron { grid-column: 3; grid-row: 1 / span 3; }
 }
-@media (min-width: 768px) and (max-width: 959px) {
-  .bd-learner .bd-editorial-shell:has(.lp-page) .bd-shell__body { grid-template-columns: 66px minmax(0, 1fr); gap: 12px; }
-  .bd-learner .bd-editorial-shell:has(.lp-page) .bd-sidebar {
-    display: flex; flex-direction: column; position: sticky; inset-block-start: 12px; margin-inline-start: 8px;
-    background: var(--vr-navy); border-radius: 12px; padding: 10px 4px; block-size: calc(100dvh - 24px); overflow: auto;
-  }
-  .bd-learner .bd-editorial-shell:has(.lp-page) :is(.bd-navgroup__label,.bd-sidebar .bd-navlink span:not([data-bd-icon])) {
-    position: absolute; clip-path: inset(50%); inline-size: 1px; block-size: 1px; overflow: hidden;
-  }
-  .bd-learner .bd-editorial-shell:has(.lp-page) .bd-sidebar .bd-navlink { min-block-size: 44px; justify-content: center; padding: 4px; }
-  .bd-learner .bd-editorial-shell:has(.lp-page) .vr-sidebar-brand { margin: 0 auto 16px; }
-  .bd-learner .bd-editorial-shell:has(.lp-page) .vr-sidebar-brand a { font-size: 12px; }
-  .bd-learner .bd-editorial-shell:has(.lp-page) .bd-bottomnav { display: none; }
-}

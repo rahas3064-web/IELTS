@@ -4,7 +4,7 @@
   grid-template-areas: "today streak" "today progress";
   grid-template-rows: auto 1fr;
   gap: 16px;
-  max-inline-size: 1120px;
+  max-inline-size: var(--frame-content-max, 1120px);
   margin-inline: auto;
   --rd-hero: var(--vr-navy);
   --rd-hero-text: var(--vr-paper);
@@ -125,8 +125,8 @@
 .rd-streak-hint, .rd-record { margin: 0; color: var(--vr-muted); font-size: 12px; }
 .rd-record { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-block-start: 1px solid var(--vr-border); padding-block-start: 10px; }
 .rd-record strong { color: var(--vr-ink); }
-.rd-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin: 0; padding: 0; list-style: none; }
-.rd-week li { display: grid; justify-items: center; gap: 4px; color: var(--vr-muted); font-size: 12px; }
+.rd-week { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 1rem), 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.rd-week li { display: grid; justify-items: center; gap: 4px; min-inline-size: 0; overflow-wrap: anywhere; color: var(--vr-muted); font-size: 0.75rem; }
 .rd-week-dot {
   display: grid;
   place-items: center;
@@ -149,9 +149,16 @@
 .rd-progress dd { grid-row: 1; margin: 0; color: var(--vr-ink); font: 650 26px/1.16 var(--bd-font-display); }
 .bd-learner .rd-progress .rd-link { margin-block-start: auto; }
 
+@media (min-width: 960px) {
+  .bd-learner .rd-dashboard { grid-template-columns: var(--frame-content-columns); grid-template-areas: none; }
+  .rd-today { grid-area: 1 / 1 / span 2 / span 7; }
+  .rd-streak { grid-area: 1 / 8 / 2 / -1; }
+  .rd-progress { grid-area: 2 / 8 / 3 / -1; }
+}
+
 @media (max-width: 760px) {
-  .bd-learner .rd-dashboard { gap: 10px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); grid-template-areas: "today today" "streak progress"; }
-  .bd-learner .rd-dashboard > section { gap: 10px; }
+  .bd-learner .rd-dashboard { gap: 8px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); grid-template-areas: "today today" "streak progress"; }
+  .bd-learner .rd-dashboard > section { gap: 8px; }
   .bd-learner .rd-dashboard h2 { font-size: 14px; gap: 5px; }
   .rd-dashboard h2 svg { inline-size: 17px; block-size: 17px; }
   .rd-today-task { padding: 14px; gap: 8px; }
@@ -162,7 +169,7 @@
   .rd-week { gap: 3px; }
   .rd-week-dot { block-size: 22px; border-radius: 4px; }
   .rd-week-dot svg { inline-size: 12px; block-size: 12px; }
-  .rd-week li, .rd-progress dt { font-size: 11px; }
+  .rd-week li, .rd-progress dt { font-size: 0.75rem; }
   .rd-progress dd { font-size: 22px; }
 }
 @media (max-width: 350px) {

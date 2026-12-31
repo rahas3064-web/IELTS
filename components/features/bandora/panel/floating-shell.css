@@ -5,6 +5,8 @@
   min-block-size: 100dvh;
   --frame-inset: 16px;
   --frame-gap: 24px;
+  --frame-content-max: 1120px;
+  --frame-content-columns: repeat(12, minmax(0, 1fr));
 }
 .bd-editorial-shell[data-shell-layout="floating"] .bd-shell__body {
   flex: 1;

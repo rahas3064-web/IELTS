@@ -1,4 +1,4 @@
-.sp-page { display: grid; gap: 16px; max-inline-size: 1120px; margin-inline: auto; }
+.sp-page { display: grid; gap: 16px; max-inline-size: var(--frame-content-max, 1120px); margin-inline: auto; }
 .sp-page .sp-hero, .sp-page .sp-card { border: 1px solid var(--vr-border); border-radius: 12px; }
 .sp-page .sp-hero {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 30%); gap: 20px;
@@ -48,16 +48,22 @@
 .sp-goals dt { color: var(--vr-muted); }
 .sp-goals dd { margin: 0; font-weight: 650; }
 @media (max-width: 760px) {
-  .sp-page .sp-hero, .sp-body { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .sp-page .sp-hero, .sp-body { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .sp-hero-progress { padding-inline-start: 0; border-inline-start: 0; border-block-start: 1px solid var(--vr-mist); padding-block-start: 12px; }
 }
 .sp-week-layout { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
-.sp-week-main, .sp-week-tasks { min-inline-size: 0; display: grid; gap: 12px; }
+.sp-week-main, .sp-week-tasks { min-inline-size: 0; display: grid; gap: 16px; }
 .sp-week-layout .sp-hero { grid-template-columns: minmax(0, 1fr); }
 .sp-week-layout .sp-hero-progress { padding-inline-start: 0; border-inline-start: 0; border-block-start: 1px solid var(--vr-mist); padding-block-start: 12px; }
-.sp-week-layout .sp-dates { gap: 4px; padding-block-start: 8px; }
+.sp-week-layout .sp-dates { gap: 8px; padding-block-start: 8px; }
 .sp-week-layout .sp-dates .MuiButton-root { flex-direction: column; min-inline-size: 48px; }
-.sp-week-layout .sp-dates small { font-size: 11px; }
+.sp-week-layout .sp-dates small { font-size: 0.75rem; }
 @media (max-width: 760px) {
   .sp-week-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (min-width: 960px) {
+  .sp-week-layout, .sp-body:has(> section) { grid-template-columns: var(--frame-content-columns); }
+  .sp-week-layout > :first-child, .sp-body:has(> section) > :first-child { grid-column: span 7; }
+  .sp-week-layout > :last-child, .sp-body:has(> section) > :last-child { grid-column: span 5; }
 }

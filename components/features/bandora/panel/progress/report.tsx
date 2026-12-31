@@ -1,6 +1,6 @@
 import { Alert, Box, Button, Paper } from "@mui/material";
 import { ArrowDownToLine, AudioLines, BookOpen, CalendarDays, Headphones, NotebookPen } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { BandoraThemeProvider } from "@/src/design-system/provider";
 import { useT } from "@/src/i18n";
@@ -79,6 +79,32 @@ function ProgressReport() {
 
   const selected = state?.query === query ? state : undefined;
   const report = selected?.data;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const skills = useRef<HTMLDivElement>(null);
+  const previousSkill = useRef(skill);
+  const returnToSkill = useRef<Skill | undefined>(undefined);
+
+  useEffect(() => {
+    if (previousSkill.current === skill) return;
+    returnToSkill.current = skill ? undefined : previousSkill.current;
+    previousSkill.current = skill;
+    const frame = requestAnimationFrame(() => heading.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [skill]);
+
+  useEffect(() => {
+    const target = returnToSkill.current;
+    if (skill || !report || !target) return;
+    const frame = requestAnimationFrame(() => {
+      returnToSkill.current = undefined;
+      const focused = document.activeElement;
+      if (focused === heading.current || focused === document.body || focused?.id === "content") {
+        skills.current?.querySelector<HTMLElement>('[data-skill="' + target + '"]')?.focus();
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [report, skill]);
+
   const date = (value: string, short = false) => new Intl.DateTimeFormat(locale === "fa" ? "fa-IR-u-ca-persian" : "en-GB", {
     timeZone: "Asia/Tehran", ...(short ? { weekday: "short", day: "numeric" } : { dateStyle: "medium" }),
   }).format(new Date(value.length === 10 ? value + "T12:00:00Z" : value));
@@ -101,7 +127,7 @@ function ProgressReport() {
   return <section className="pg-report" aria-labelledby="pg-title">
     <header className="pg-header">
       <div>{skill && <Button component={Link} to={skillPath()}>{c.back}</Button>}
-        <h2 id="pg-title">{skill ? skillName(skill) : c.title}</h2></div>
+        <h2 id="pg-title" ref={heading} tabIndex={-1}>{skill ? skillName(skill) : c.title}</h2></div>
       <Box className="pg-periods" role="group" aria-label={c.periods}>
         {["7", "30", "all"].map((key, index) => <Button key={key} aria-pressed={key === period} variant={key === period ? "outlined" : "text"}
           onClick={() => setParams({ period: key })}>{c.time[index]}</Button>)}
@@ -126,9 +152,9 @@ function ProgressReport() {
           </Paper>
         </div>
         <section><h3>{c.skills}</h3>
-          <div className="pg-skills">{report.skills.map((row) => {
+          <div className="pg-skills" ref={skills}>{report.skills.map((row) => {
             const Icon = icons[row.skill];
-            return <Button key={row.skill} component={Link} to={skillPath(row.skill)} variant="outlined" className="pg-skill">
+            return <Button key={row.skill} component={Link} to={skillPath(row.skill)} variant="outlined" className="pg-skill" data-skill={row.skill}>
               <span className="pg-skill-title"><Icon size={20} aria-hidden />{skillName(row.skill)}</span>
               {resultSummary(row)}
               <span>{digits(row.count)} {c.attempts}</span>
@@ -144,7 +170,7 @@ function ProgressReport() {
           <Action report={report} description={!report.completedWork ? report.hasAssessment ? c.noPeriod : c.empty : undefined} />
         </div>
       </> : <>
-        <div className="pg-top">
+        <div className="pg-top pg-detail-entry">
           <Paper className="pg-card pg-detail" variant="outlined">
             <h3>{c.latest}</h3>{resultSummary(skillData)}
             {skillData.practice?.raw != null && skillData.assessment && <p>{c.practiceResult} · {numberPair(skillData.practice.raw, skillData.practice.total)} · {date(skillData.practice.date)}</p>}
