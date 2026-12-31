@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import Link from "@/components/link";
 import { api, ApiClientError } from "@/src/lib/api-client";
 import { errorText } from "@/src/lib/error-message";
 import { useT } from "@/src/i18n";
 
-type SetCard = { id: string; skill: string; title: string; partNo: number | null; isFree: boolean; locked: boolean; estMinutes: number };
+type SetCard = { id: string; skill: string; title: string; titleEn?: string; focusedReading?: boolean; partNo: number | null; isFree: boolean; locked: boolean; estMinutes: number };
 type Item = { id: string; passage?: string; stem: { prompt: string; options?: string[] } };
 
 /** `/app/practice`: published sets only. Paid sets stay locked. */
@@ -13,6 +13,8 @@ export function PracticePage() {
   const i18n = useT();
   const { t, locale } = i18n;
   const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const [opening, setOpening] = useState(false);
   const selected = params.get("set");
   const skill = params.get("skill");
   const [sets, setSets] = useState<SetCard[] | null>(null);
@@ -38,16 +40,25 @@ export function PracticePage() {
       .catch((caught) => setError(errorText(caught, i18n)));
   }, [i18n]);
 
-  async function start(id: string) {
+  async function start(set: SetCard) {
+    if (opening) return;
+    setOpening(true);
+    const { id } = set;
     setError(null);
     setUpgrade(false);
     setResult(null);
     try {
       const body = await api.post<{ attemptId: string; items?: Item[] }>(`/api/practice/sets/${id}/attempts`);
+      if (set.focusedReading) {
+        navigate("/app/practice/reading/" + body.attemptId);
+        return;
+      }
       setAttemptId(body.attemptId);
       setItems(body.items ?? []);
     } catch (caught) {
       fail(caught);
+    } finally {
+      setOpening(false);
     }
   }
 
@@ -71,7 +82,7 @@ export function PracticePage() {
   return (
     <section className="bd-card bd-stack">
       <h2 className="bd-title">{t("nav.practice")}</h2>
-      {maxPart != null ? (
+      {maxPart != null && matching?.some((set) => set.locked) ? (
         <p className="bd-alert bd-alert--info">
           {t("practice.freeNote", { n: maxPart })}{" "}
           <Link href="/app/subscription">{t("practice.upgrade")}</Link>
@@ -88,12 +99,12 @@ export function PracticePage() {
       {selected && matching?.length === 0 && <p role="status">{locale === "fa" ? "این تمرین در دسترس نیست." : "This practice is unavailable."}</p>}
       {!items ? (matching ?? []).map((set) => (
         <article key={set.id} className="bd-stack">
-          <p>{set.title}{set.partNo ? ` · ${t("practice.part", { n: set.partNo })}` : ""}</p>
+          <p>{locale === "en" ? set.titleEn || set.title : set.title}{set.focusedReading ? ` · ${i18n.digits(set.estMinutes)} ${locale === "fa" ? "دقیقه" : "min"}` : ""}{set.partNo ? ` · ${t("practice.part", { n: set.partNo })}` : ""}</p>
           {set.locked ? <p className="bd-hint">{t("practice.locked")}</p> : null}
           {set.locked ? (
             <Link href="/app/subscription" className="bd-btn bd-btn--outline">{t("practice.upgrade")}</Link>
           ) : (
-            <button type="button" className="bd-btn bd-btn--solid" onClick={() => start(set.id)}>{t("practice.start")}</button>
+            <button type="button" className="bd-btn bd-btn--solid" disabled={opening} onClick={() => void start(set)}>{t("practice.start")}</button>
           )}
         </article>
       )) : null}

@@ -1,3 +1,4 @@
+import { validPlacementSql } from "../services/learning-evidence.js";
 // The /api/me payload, shared by GET /api/me and PUT /api/onboarding.
 import { resolveSubscription } from "../services/billing.js";
 
@@ -39,7 +40,8 @@ export async function loadMe(db, userId, now = new Date()) {
             p.onboarding_completed_at, p.email_card_dismissed_at,
             exists (
               select 1 from placement_attempts a
-              where a.user_id = u.id and a.status = 'completed'
+              where a.user_id = u.id and ${validPlacementSql("a")}
+              and exists(select 1 from placement_versions v where v.id=a.version_id and v.exam_type=p.exam_type)
             ) as placement_completed,
             sub.plan_key as sub_plan_key, sub.status as sub_status, sub.ends_at as sub_ends_at,
             sub.grace_ends_at as sub_grace_ends_at, sub.tier as sub_tier

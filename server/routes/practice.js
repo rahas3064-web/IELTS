@@ -1,3 +1,5 @@
+import { readingSet } from "../services/approved-reading.js";
+import { ownedReadingAttempt, readingAttemptView, saveReading } from "../services/approved-reading-attempt.js";
 import { completeMatchedPlanTask } from "../services/plan-completion.js";
 /* global process */
 // Skill practice. Published sets only. Free learners open part 1 of each skill (Listening
@@ -13,6 +15,8 @@ import { ensureBandTables, lookupBand, scaleRaw } from "../services/band-tables.
 import { publicItem } from "../services/content-bank.js";
 import { PRACTICE_PROMPT_VERSION, scoreCriteria } from "../avalai.js";
 import { wrap } from "./util.js";
+
+const readingAnswerSchema = v.object({ itemId: v.string({ min: 36, max: 36 }), value: v.string({ min: 0, max: 12 }) });
 
 const answerSchema = v.object({
   answers: v.array(v.object({
@@ -58,6 +62,7 @@ export function practiceRoutes(ctx, { score = scoreCriteria } = {}) {
             isFree: setIsOpen(row, 1),
             locked: !open,
             estMinutes: row.est_minutes,
+            focusedReading: row.id === readingSet.id,
           };
         }),
       });
@@ -78,6 +83,24 @@ export function practiceRoutes(ctx, { score = scoreCriteria } = {}) {
       if (!set) throw new ApiError(404, "not_found");
       const access = await practiceAccess(ctx.db, req.user.id, ctx.now());
       if (!setIsOpen(set, access.maxPart)) throw lockedError(access.maxPart);
+
+      if (set.id === readingSet.id) {
+        const { id, created } = await ctx.db.transaction(async (tx) => {
+          await tx.query("select id from users where id=$1 for update", [req.user.id]);
+          const { rows: [open] } = await tx.query(
+            "select id from practice_attempts where user_id=$1 and set_id=$2 and status='in_progress'",
+            [req.user.id,set.id],
+          );
+          if (open) return { id: open.id, created: false };
+          const { rows: [attempt] } = await tx.query(
+            "insert into practice_attempts (user_id,set_id,kind,skill,question_type) values ($1,$2,$3,$4,$5) returning id",
+            [req.user.id,set.id,set.kind,set.skill,set.question_type],
+          );
+          return { id: attempt.id, created: true };
+        });
+        res.status(created ? 201 : 200).json(await readingAttemptView(ctx.db, { id, status: "in_progress" }));
+        return;
+      }
       const open = await ctx.db.query(
         `select id from practice_attempts where user_id = $1 and set_id = $2 and status = 'in_progress'`,
         [req.user.id, set.id],
@@ -118,6 +141,17 @@ export function practiceRoutes(ctx, { score = scoreCriteria } = {}) {
     });
   }
 
+
+  router.get("/practice/attempts/:id/reading", auth, wrap(async (req,res) => {
+    const attempt = await ownedReadingAttempt(ctx.db,req.user.id,req.params.id);
+    res.set("Cache-Control","private, no-store").json(await readingAttemptView(ctx.db,attempt));
+  }));
+
+  router.put("/practice/attempts/:id/reading", ctx.originGuard, auth, wrap(async (req,res) => {
+    const answer = parseBody(readingAnswerSchema,req.body);
+    res.json(await saveReading(ctx.db,req.user.id,req.params.id,[answer],ctx.now(),false));
+  }));
+
   router.post(
     "/practice/attempts/:id/submit",
     ctx.originGuard,
@@ -130,6 +164,10 @@ export function practiceRoutes(ctx, { score = scoreCriteria } = {}) {
         [req.params.id, req.user.id],
       );
       const attempt = rows[0];
+      if (attempt?.set_id === readingSet.id) {
+        res.json(await saveReading(ctx.db,req.user.id,attempt.id,body.answers,ctx.now(),true));
+        return;
+      }
       if (!attempt || attempt.status !== "in_progress") throw new ApiError(404, "not_found");
       const items = await ctx.db.query(
         `select i.id, i.stem, i.answer_key, i.skill, i.question_type from practice_set_items psi

@@ -173,25 +173,28 @@ describe("getStreak", () => {
     expect(await getStreak(db, user.id, at(TUE_NOON))).toEqual({ current: 0, best: 0, activeToday: false });
   });
 
-  it("reads the cache: active today / alive since yesterday", async () => {
+  it("uses answered attempts for today and yesterday, ignoring inflated caches", async () => {
     const today = await newLearner(db);
     await seed(today.id, "2026-11-10");
-    expect(await getStreak(db, today.id, at(TUE_NOON))).toEqual({ current: 4, best: 6, activeToday: true });
+    await completedPractice(db,today.id,at(TUE_NOON));
+    expect(await getStreak(db, today.id, at(TUE_NOON))).toEqual({ current: 1, best: 1, activeToday: true });
     const yesterday = await newLearner(db);
     await seed(yesterday.id, "2026-11-09");
-    expect(await getStreak(db, yesterday.id, at(TUE_NOON))).toEqual({ current: 4, best: 6, activeToday: false });
+    await completedPractice(db,yesterday.id,at("2026-11-09T10:00:00Z"));
+    expect(await getStreak(db, yesterday.id, at(TUE_NOON))).toEqual({ current: 1, best: 1, activeToday: false });
   });
 
   it("a stale cache from before yesterday shows 0, not a phantom streak", async () => {
     const user = await newLearner(db);
     await seed(user.id, "2026-11-08");
-    expect(await getStreak(db, user.id, at(TUE_NOON))).toEqual({ current: 0, best: 6, activeToday: false });
+    expect(await getStreak(db, user.id, at(TUE_NOON))).toEqual({ current: 0, best: 0, activeToday: false });
   });
 
   it("uses the Tehran day: 20:31Z of Nov 9 is already Nov 10 locally", async () => {
     const user = await newLearner(db);
     await seed(user.id, "2026-11-08");
-    expect((await getStreak(db, user.id, at("2026-11-09T20:29:00Z"))).current).toBe(4); // still Nov 9: yesterday = Nov 8
+    await completedPractice(db,user.id,at("2026-11-08T10:00:00Z"));
+    expect((await getStreak(db, user.id, at("2026-11-09T20:29:00Z"))).current).toBe(1); // still Nov 9: yesterday = Nov 8
     expect((await getStreak(db, user.id, at("2026-11-09T20:31:00Z"))).current).toBe(0); // Nov 10: Nov 9 was missed
   });
 });

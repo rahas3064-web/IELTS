@@ -4,11 +4,13 @@ export type SkillEvidence = {
   skill: ReportSkill;
   band: number | null;
   bandEstimate?: "shown" | "unavailable";
+  unanswered?: number | null;
   rawScore?: number | null;
   maxScore?: number | null;
   note?: "strength" | "weak" | "steady" | "missing";
 };
 export type PlacementReport = {
+  familiarization?: boolean;
   overall: number | null;
   target: number | null;
   gap: number | null;
@@ -30,7 +32,7 @@ export function preparePlacementReport(result: PlacementReport) {
     const counts = (skill === "listening" || skill === "reading") && typeof raw === "number" && typeof max === "number"
       && Number.isInteger(raw) && Number.isInteger(max) && raw >= 0 && max > 0 && raw <= max
       ? { raw, max } : null;
-    return { skill, band, counts, note: band != null ? entry?.note : undefined };
+    return { skill, band, counts, unanswered: entry?.unanswered, note: band != null ? entry?.note : undefined };
   });
   const missing = skills.filter(({ band }) => band == null).map(({ skill }) => skill);
   const overall = missing.length === 0 && isBand(result.overall) ? result.overall : null;

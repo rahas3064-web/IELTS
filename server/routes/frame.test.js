@@ -43,6 +43,7 @@ describe("GET /api/frame", () => {
     expect(res.status).toBe(200);
     expect(res.json).toEqual({
       unreadCount: 0,
+      starterPractice: null,
       streak: { current: 0, best: 0, activeToday: false },
       examCountdown: { days: null, date: null, precision: null, past: false },
       planToday: { total: 0, done: 0 },

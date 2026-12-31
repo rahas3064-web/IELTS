@@ -5,9 +5,12 @@
 import { addDays, tehranDay, tehranWeekStart } from "../core/tehran-time.js";
 import { examCountdown } from "./exam-countdown.js";
 import { buildPath, groupNodes } from "./path.js";
-import { dailyGoal, deriveCachedStreak, optionsFromRow } from "./streak.js";
+import { ACTIVITY_DAYS_SQL, computeStreak, dailyGoal, optionsFromRow } from "./streak.js";
+import { familiarizationSql, mockEvidenceSql, placementSkillEvidenceSql, practiceEvidenceSql, validPlacementSql } from "./learning-evidence.js";
+import { readingSet } from "./approved-reading.js";
+import { eligiblePlanSets } from "./study-plan.js";
 
-export function weekActivitySql({ requirePracticeAnswer = false } = {}) {
+export function weekActivitySql() {
   return `
   select day::text, json_agg(json_build_object(
     'type', kind, 'sourceId', source_id, 'titleFa', title_fa, 'titleEn', title_en, 'skill', skill, 'completedAt', completed_at
@@ -25,20 +28,21 @@ export function weekActivitySql({ requirePracticeAnswer = false } = {}) {
         from practice_attempts pa
         left join practice_sets ps on ps.id = pa.set_id
         where pa.user_id = q.id and pa.completed_at is not null
-          and (${requirePracticeAnswer ? 'false' : "pa.status <> 'scoring_failed'"} or exists (select 1 from practice_answers ans where ans.attempt_id = pa.id and length(btrim(coalesce(ans.answer->>'value', ''))) > 0))
+          and ${practiceEvidenceSql("pa")}
       union all
       select 'placement_skill', s.id, null::text, null::text, s.skill, s.completed_at,
              (s.completed_at at time zone 'Asia/Tehran')::date
         from placement_skill_attempts s
         join placement_attempts a on a.id = s.attempt_id
         where a.user_id = q.id and s.status = 'completed' and s.completed_at is not null
+          and not (${familiarizationSql('a.version_id')}) and ${placementSkillEvidenceSql('s', 'a')}
       union all
       select 'mock_section', s.id, m.title_fa, m.title_en, s.skill, s.completed_at,
              (s.completed_at at time zone 'Asia/Tehran')::date
         from mock_section_attempts s
         join mock_attempts a on a.id = s.mock_attempt_id
         join mocks m on m.id = a.mock_id
-        where a.user_id = q.id and s.status = 'completed' and s.completed_at is not null
+        where a.user_id = q.id and s.status = 'completed' and s.completed_at is not null and ${mockEvidenceSql('s')}
     ) events
     where day is not null) as source
   where day between $3::date and $2::date group by day`;
@@ -47,11 +51,10 @@ export function weekActivitySql({ requirePracticeAnswer = false } = {}) {
 const FRAME_SQL = `
   select
     (select count(*)::int from notifications where user_id = $1 and read_at is null) as unread_count,
-    s.current as streak_current,
-    s.best as streak_best,
-    to_char(s.last_active_day, 'YYYY-MM-DD') as streak_last_day,
+    p.exam_type, p.study_days,
     coalesce((select value = 'true'::jsonb from system_settings where key = 'streak_skip_rest_days'), false) as skip_rest_days,
-    p.study_days,
+    (select coalesce(json_agg(d.day),'[]'::json) from (${ACTIVITY_DAYS_SQL}) d) as activity_days,
+    exists(select 1 from practice_sets where id='${readingSet.id}' and status='published' and not is_dev_fixture) as starter_available,
     to_char(p.exam_date, 'YYYY-MM-DD') as exam_date,
     p.exam_date_precision,
     plan.total as plan_total,
@@ -60,7 +63,8 @@ const FRAME_SQL = `
     (select coalesce(json_agg(weekly), '[]'::json) from (${weekActivitySql()}) weekly) as week_activity,
     exists (select 1 from study_plans sp where sp.user_id = q.id and sp.status = 'active' and (sp.week_start = $3::date or sp.inputs->>'scheduleVersion' = 'rolling-v1')) as plan_exists,
     exists (
-      select 1 from placement_attempts a where a.user_id = q.id and a.status = 'completed'
+      select 1 from placement_attempts a where a.user_id = q.id and ${validPlacementSql("a")}
+        and exists(select 1 from placement_versions v where v.id=a.version_id and v.exam_type=p.exam_type)
     ) as placement_done,
     (
       select sp.inputs from study_plans sp
@@ -85,7 +89,6 @@ const FRAME_SQL = `
     ) as goal_done
   from (select $1::uuid as id) q
   left join learner_profiles p on p.user_id = q.id
-  left join user_streaks s on s.user_id = q.id
   cross join lateral (
     select count(*) filter (where t.status <> 'skipped')::int as total,
            count(*) filter (where t.status = 'done')::int as done,
@@ -109,12 +112,12 @@ export async function loadFrame(db, userId, now) {
   const start = tehranWeekStart(now);
   const { rows } = await db.query(FRAME_SQL, [userId, today, start]);
   const row = rows[0];
-  const cache = row.streak_current === null
-    ? null
-    : { current: row.streak_current, best: row.streak_best, lastActiveDay: row.streak_last_day };
+  const streak = computeStreak(row.activity_days, today, optionsFromRow(row));
+  const starter = !row.placement_done && row.starter_available ? (await eligiblePlanSets(db,userId,now,row.exam_type)).find((set) => set.id === readingSet.id) : null;
   return {
     unreadCount: row.unread_count,
-    streak: deriveCachedStreak(cache, today, optionsFromRow(row)),
+    streak,
+    starterPractice: starter ? { id: starter.id, titleFa: starter.title_fa, titleEn: starter.title_en, minutes: starter.est_minutes } : null,
     examCountdown: examCountdown({ examDate: row.exam_date, precision: row.exam_date_precision }, today),
     planToday: { total: row.plan_total, done: row.plan_done },
     planDetails: { hasPlan: row.plan_exists, tasks: row.plan_tasks },
@@ -139,7 +142,7 @@ function pathFrom(row) {
   const progress = row.progress ?? {};
   return buildPath({
     placementCompleted: Boolean(row.placement_done),
-    plan: chapterFrom == null ? null : { chapterFrom: Number(chapterFrom), chapterTo: Number(inputs.chapterTo) },
+    plan: !row.placement_done || chapterFrom == null ? null : { chapterFrom: Number(chapterFrom), chapterTo: Number(inputs.chapterTo) },
     chapters: groupNodes(row.catalogue ?? []),
     progress,
   });

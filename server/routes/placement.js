@@ -1,3 +1,4 @@
+import { academicWriting, answeredSql, familiarizationSql, legacyAcademicWriting, placementAnswerCountSql, scoredSpeakingSql, validPlacementSql } from "../services/learning-evidence.js";
 // Placement runner. Only published versions and items. Writing/speaking do not use the monthly quota.
 import express from "express";
 import { ApiError } from "../core/errors.js";
@@ -44,7 +45,7 @@ async function ensureOriginalPlacement(db, examType) {
   );
   const writingPrompt = examType === "general"
     ? "Write a letter to your building manager about a stair light that has been out since Monday. Say what you need them to do."
-    : "The table below is invented for this placement. Desk A lent 12 books on Monday and 30 on Friday. Desk B lent 8 books on Monday and 8 on Friday. Describe the main numbers in the table.";
+    : academicWriting;
   const passage = "The north courtyard garden opened last spring. Residents water it on Fridays. The benches are free, but ball games are not allowed.";
   const script = "Neda works at a small city library. She tells a visitor that the quiet room closes at seven, and that laptops are welcome after three.";
   const tfng = ["True", "False", "Not Given"];
@@ -129,9 +130,9 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
 
   async function publishedVersion(examType) {
     const { rows } = await ctx.db.query(
-      `select id, exam_type from placement_versions
+      `select v.id, v.exam_type, ${familiarizationSql("v.id")} as familiarization from placement_versions v
        where status = 'published' and not is_dev_fixture and exam_type = $1
-       order by version_no desc limit 1`,
+       order by familiarization, version_no desc limit 1`,
       [examType],
     );
     return rows[0] ?? null;
@@ -139,7 +140,8 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
 
   async function loadAttempt(userId, id) {
     const { rows } = await ctx.db.query(
-      `select a.*, v.exam_type from placement_attempts a
+      `select a.*, v.exam_type, ${familiarizationSql("v.id")} as familiarization,
+              (${validPlacementSql("a")}) as has_valid_placement from placement_attempts a
        join placement_versions v on v.id = a.version_id
        where a.id = $1 and a.user_id = $2 and v.status = 'published'`,
       [id, userId],
@@ -152,11 +154,13 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
     auth,
     wrap(async (req, res) => {
       const { rows } = await ctx.db.query(
-        `select id, status, overall_band from placement_attempts
-         where user_id = $1 and status = 'in_progress' limit 1`,
+        `select a.id, a.status, ${familiarizationSql("a.version_id")} as familiarization from placement_attempts a
+         where a.user_id = $1 and a.status = 'in_progress' limit 1`,
         [req.user.id],
       );
-      res.json({ attempt: rows[0] ?? null });
+      const { rows: [profile] } = await ctx.db.query("select exam_type from learner_profiles where user_id=$1", [req.user.id]);
+      const version = profile?.exam_type ? await publishedVersion(profile.exam_type) : null;
+      res.json({ attempt: rows[0] ?? null, availability: version ? version.familiarization ? "familiarization" : "placement" : "unavailable" });
     }),
   );
 
@@ -173,7 +177,10 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
       if (!examType) throw new ApiError(409, "conflict", { fa: "اول آنبوردینگ را تمام کن.", en: "Finish onboarding first." });
       const requested = req.body && typeof req.body.mode === "string" ? parseBody(modeSchema, { mode: req.body.mode }).mode : null;
       const mode = requested ?? profile.rows[0]?.placement_mode ?? null;
-      await ensureOriginalPlacement(ctx.db, examType);
+      if (process.env.NODE_ENV === "test") await ctx.db.transaction(async (tx) => {
+        await tx.query("select pg_advisory_xact_lock(740219)");
+        await ensureOriginalPlacement(tx, examType);
+      });
       const version = await publishedVersion(examType);
       if (!version) {
         throw new ApiError(404, "not_found", {
@@ -217,8 +224,9 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
       const attempt = await loadAttempt(req.user.id, req.params.id);
       if (!attempt) throw new ApiError(404, "not_found");
       const skills = await ctx.db.query(
-        `select sa.skill, sa.status, sa.band, sa.raw_score, sa.max_score, sa.audio_started_at, sa.deadline_at, s.time_limit_sec
-         from placement_skill_attempts sa
+        `select sa.skill, sa.status, sa.band, sa.raw_score, sa.max_score, sa.audio_started_at, sa.deadline_at, s.time_limit_sec,
+                ${placementAnswerCountSql("sa","a")} as answer_count
+         from placement_skill_attempts sa join placement_attempts a on a.id=sa.attempt_id
          join placement_sections s on s.version_id = $2 and s.skill = sa.skill
          where sa.attempt_id = $1 order by s.sort`,
         [attempt.id, attempt.version_id],
@@ -227,14 +235,15 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
         id: attempt.id,
         status: attempt.status,
         mode: attempt.placement_mode ?? null,
-        overallBand: attempt.overall_band,
-        label: attempt.status === "completed" ? "estimate, not an official IELTS score" : null,
+        familiarization: attempt.familiarization,
+        overallBand: attempt.has_valid_placement ? attempt.overall_band : null,
+        label: attempt.has_valid_placement ? "estimate, not an official IELTS score" : null,
         skills: skills.rows.map((row) => ({
           skill: row.skill,
           status: row.status,
-          band: row.band == null ? null : Number(row.band),
-          rawScore: row.raw_score,
-          maxScore: row.max_score,
+          band: null,
+          rawScore: !attempt.familiarization && row.answer_count > 0 ? row.raw_score : null,
+          maxScore: !attempt.familiarization && row.answer_count > 0 ? row.max_score : null,
           timeLimitSec: limitFor(attempt.placement_mode, row.skill, row.time_limit_sec),
           deadlineAt: row.deadline_at,
           audioStarted: Boolean(row.audio_started_at),
@@ -276,6 +285,9 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
         items: items.rows.map((item) => {
           const shown = learnerItem(item, reveal);
           if (item.skill === "reading" && item.published_passage) shown.stem = { ...shown.stem, passage: item.published_passage };
+          if (attempt.familiarization && item.skill === "writing" && [legacyAcademicWriting, academicWriting].includes(item.stem.prompt)) {
+            shown.stem = { ...shown.stem, prompt: academicWriting, promptEn: academicWriting, libraryTable: true };
+          }
           shown.savedValue = item.answer?.value ?? "";
           if (req.params.skill === "listening" && row.audio_started_at) shown.audioId = null;
           return shown;
@@ -346,6 +358,13 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
         [attempt.id, req.params.skill],
       );
       if (skill.rows[0]?.status !== "in_progress") throw new ApiError(409, "conflict");
+      const member = await ctx.db.query(
+        `select 1 from placement_sections section join placement_section_items link on link.section_id=section.id
+          join content_items item on item.id=link.item_id and item.status='published' and not item.is_dev_fixture
+          where section.version_id=$1 and section.skill=$2 and link.item_id=$3`,
+        [attempt.version_id, req.params.skill, body.itemId],
+      );
+      if (!member.rows.length) throw new ApiError(400,"validation_failed");
       await ctx.db.query(
         `insert into placement_answers (skill_attempt_id, item_id, answer)
          values ($1, $2, $3::jsonb)
@@ -371,13 +390,16 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
       const answers = await ctx.db.query(
         `select a.id, a.answer, i.answer_key, i.stem, i.skill, i.part_no
          from placement_answers a join content_items i on i.id = a.item_id
-         where a.skill_attempt_id = $1`,
-        [skillRow.rows[0].id],
+         join placement_section_items link on link.item_id=i.id
+         join placement_sections section on section.id=link.section_id and section.version_id=$2 and section.skill=$3
+         where a.skill_attempt_id = $1 and not i.is_dev_fixture and ${answeredSql("a","i")}
+         and ($3<>'listening' or i.audio_id is not null)`,
+        [skillRow.rows[0].id, attempt.version_id, req.params.skill],
       );
       let band = null;
       let raw = null;
       let max = null;
-      if (req.params.skill === "listening" || req.params.skill === "reading") {
+      if (!attempt.familiarization && answers.rows.length && (req.params.skill === "listening" || req.params.skill === "reading")) {
         await ensureBandTables(ctx.db);
         // The paper is every published item of the section; an unanswered item counts as wrong.
         // (Counting only saved answers gave max_score = 0 when nothing was saved, which the
@@ -404,7 +426,7 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
           raw = Math.min(correctCount, total);
           band = await lookupBand(ctx.db, req.params.skill, scaleRaw(raw, max));
         }
-      } else {
+      } else if (!attempt.familiarization && req.params.skill === "writing" && answers.rows.length) {
         const answer = answers.rows[0];
         let scored = null;
         try {
@@ -450,7 +472,7 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
 
   async function latestResult(userId, now, compatible = false, db = ctx.db) {
     const attempt = await db.query(
-      `select a.id, a.completed_at from placement_attempts a
+      `select a.id, a.completed_at, ${familiarizationSql("a.version_id")} as familiarization from placement_attempts a
        where a.user_id = $1 and a.status = 'completed'
        and (not $2::boolean or exists (select 1 from placement_versions v join learner_profiles lp on lp.exam_type = v.exam_type where v.id = a.version_id and lp.user_id = a.user_id))
        order by a.completed_at desc, a.id desc limit 1`,
@@ -479,6 +501,7 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
       attemptId: attempt.rows[0].id,
       ...(compatible ? { completedAt: attempt.rows[0].completed_at } : {}),
       estimate: true,
+      familiarization: attempt.rows[0].familiarization,
       official: false,
       overall,
       target,
@@ -496,38 +519,29 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
   async function reportView(result, userId, db = ctx.db) {
     const { rows } = await db.query(
       `select s.skill, s.raw_score, s.max_score,
-              exists (
-                select 1 from placement_answers a
-                join placement_section_items si on si.item_id = a.item_id
-                join placement_sections ps on ps.id = si.section_id and ps.version_id = attempt.version_id and ps.skill = s.skill
-                where a.skill_attempt_id = s.id and btrim(coalesce(a.answer ->> 'value', '')) <> ''
-              ) as has_response,
-              exists (
-                select 1 from speaking_recordings r
-                join placement_section_items si on si.item_id = r.question_item_id
-                join placement_sections ps on ps.id = si.section_id and ps.version_id = attempt.version_id and ps.skill = s.skill
-                where r.context_type = 'placement' and r.context_id = s.id and r.user_id = $2
-                  and r.score_state = 'scored' and r.band = s.band and r.criteria ? 'PR' and not r.injection
-              ) as has_scored_recording
-       from placement_skill_attempts s
-       join placement_attempts attempt on attempt.id = s.attempt_id
-       where s.attempt_id = $1 and s.status = 'completed'`,
+              ${placementAnswerCountSql("s","attempt")} as answer_count,
+              ${scoredSpeakingSql("s","attempt")} as has_scored_recording
+       from placement_skill_attempts s join placement_attempts attempt on attempt.id=s.attempt_id
+       where s.attempt_id=$1 and attempt.user_id=$2 and s.status='completed'`,
       [result.attemptId, userId],
     );
     const evidence = new Map(rows.map((row) => [row.skill, row]));
     const skills = result.skills.map((skill) => {
       const row = evidence.get(skill.skill);
       const objective = skill.skill === "listening" || skill.skill === "reading";
-      const shown = skill.band != null && Boolean(
-        skill.skill === "writing" ? row?.has_response : skill.skill === "speaking" && row?.has_scored_recording,
+      const shown = !result.familiarization && skill.band != null && Boolean(
+        skill.skill === "writing" ? row?.answer_count > 0 : skill.skill === "speaking" && row?.has_scored_recording,
       );
+      const showRaw = !result.familiarization && objective && row?.answer_count > 0;
       return {
         ...skill,
+        answered: result.familiarization ? null : row?.answer_count ?? 0,
+        unanswered: showRaw && row.max_score != null ? Math.max(0, row.max_score - row.answer_count) : null,
         band: shown ? skill.band : null,
         bandEstimate: shown ? "shown" : "unavailable",
         note: shown ? skill.note : "missing",
-        rawScore: objective && row?.raw_score != null ? Number(row.raw_score) : null,
-        maxScore: objective && row?.max_score != null ? Number(row.max_score) : null,
+        rawScore: showRaw && row.raw_score != null ? Number(row.raw_score) : null,
+        maxScore: showRaw && row.max_score != null ? Number(row.max_score) : null,
       };
     });
     const full = skills.length === SKILL_ORDER.length && skills.every((skill) => skill.bandEstimate === "shown");
@@ -540,7 +554,7 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
     wrap(async (req, res) => {
       const result = await latestResult(req.user.id, ctx.now(), req.query.view === "report");
       if (!result) throw new ApiError(404, "not_found");
-      res.json(req.query.view === "report" ? await reportView(result, req.user.id) : result);
+      res.json(await reportView(result, req.user.id));
     }),
   );
 
@@ -563,6 +577,7 @@ export function placementRoutes(ctx, { score = scoreCriteria } = {}) {
     const result = await latestResult(userId, now, true, db);
     if (!result) return null;
     const evidence = await reportView(result, userId, db);
+    if (result.familiarization) return null;
     const { rows } = await db.query(
       `select distinct i.question_type from placement_skill_attempts a
        join placement_attempts p on p.id = a.attempt_id

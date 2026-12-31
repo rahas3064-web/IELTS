@@ -60,12 +60,17 @@ it("uses comparable scored item sets in range and gives review only to the owner
 it("reports only the latest compatible placement evidence, without turning raw counts into bands", async () => {
   const { device,id }=await learner();
   const {db}=t;
+  await db.query("insert into question_types(key,skill,name_fa,name_en,official_description) values('progress_evidence','reading','خواندن','Reading','Synthetic')");
+  const {rows:[item]}=await db.query("insert into content_items(skill,exam_type,question_type,stem,answer_key,status,reviewed_at) values('reading','both','progress_evidence','{}','{\"correct\":\"yes\"}','published',now()) returning id");
   const at=t.clock.now().getTime();
   for(const [type,order,raw,band] of [["academic",1,2,7],["academic",2,1,6],["general",3,3,8]]){
     const {rows:[version]}=await db.query("insert into placement_versions(exam_type,version_no,status,reviewed_at) values ($1,$2,'published',now()) returning id",[type,order+300]);
     const date=new Date(at-(4-order)*1000);
     const {rows:[attempt]}=await db.query("insert into placement_attempts(user_id,version_id,status,completed_at) values ($1,$2,'completed',$3) returning id",[id,version.id,date]);
-    await db.query("insert into placement_skill_attempts(attempt_id,skill,status,started_at,deadline_at,completed_at,raw_score,max_score,band) values ($1,'reading','completed',$2,$2,$2,$3,3,$4)",[attempt.id,date,raw,band]);
+    const {rows:[section]}=await db.query("insert into placement_sections(version_id,skill,time_limit_sec) values($1,'reading',60) returning id",[version.id]);
+    await db.query("insert into placement_section_items(section_id,item_id) values($1,$2)",[section.id,item.id]);
+    const {rows:[skill]}=await db.query("insert into placement_skill_attempts(attempt_id,skill,status,started_at,deadline_at,completed_at,raw_score,max_score,band) values ($1,'reading','completed',$2,$2,$2,$3,3,$4) returning id",[attempt.id,date,raw,band]);
+    await db.query("insert into placement_answers(skill_attempt_id,item_id,answer) values($1,$2,$3)",[skill.id,item.id,JSON.stringify({value:"yes"})]);
     if(order===1)await db.query("insert into placement_skill_attempts(attempt_id,skill,status,started_at,deadline_at,completed_at,band) values ($1,'speaking','completed',$2,$2,$2,7)",[attempt.id,date]);
   }
   const {json}=await device.request("GET","/api/progress");

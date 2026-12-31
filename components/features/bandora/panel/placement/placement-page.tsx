@@ -16,7 +16,7 @@ import "./placement-player.css";
 type SkillName = "listening" | "reading" | "writing" | "speaking";
 type Mode = "quick" | "full";
 type Skill = { skill: SkillName; status: string; deadlineAt: string | null; audioStarted: boolean };
-type Item = { id: string; stem: { prompt?: string; promptEn?: string; script?: string; passage?: string; options?: string[]; cue?: string }; audioId: string | null; savedValue?: string };
+type Item = { id: string; stem: { prompt?: string; promptEn?: string; script?: string; passage?: string; options?: string[]; cue?: string; libraryTable?: boolean }; audioId: string | null; savedValue?: string };
 type Section = { attemptId: string; active: SkillName; mode: Mode | null; items: Item[]; deadline: number; audioStarted: boolean };
 const order: SkillName[] = ["listening", "reading", "writing", "speaking"];
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
@@ -40,6 +40,7 @@ function PlacementPlayer() {
   const queue = useRef<ReturnType<typeof createAnswerQueue> | null>(null);
   const [skills, setSkills] = useState<Skill[]>([]);
   const [section, setSection] = useState<Section | null>(null);
+  const [familiarization, setFamiliarization] = useState(false);
   const [finished, setFinished] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<unknown>(null);
@@ -76,7 +77,8 @@ function PlacementPlayer() {
       }, { replace: true });
     }
     const attemptId = id.current;
-    const detail = await api.get<{ skills: Skill[]; mode: Mode | null; status: string }>(route(attemptId));
+    const detail = await api.get<{ skills: Skill[]; mode: Mode | null; status: string; familiarization?: boolean }>(route(attemptId));
+    setFamiliarization(Boolean(detail.familiarization));
     setSkills(detail.skills);
     const open = order.map((name) => detail.skills.find((row) => row.skill === name)).find((row) => row?.status === "in_progress")
       ?? order.map((name) => detail.skills.find((row) => row.skill === name)).find((row) => row && row.status !== "completed");
@@ -206,7 +208,7 @@ function PlacementPlayer() {
       <header className="placement-header">
         <div className="placement-header__inner">
           <span className="placement-wordmark" dir="ltr"><Wordmark /></span>
-          <ol className="placement-skills" aria-label={c.title}>
+          <ol className="placement-skills" aria-label={familiarization ? (locale === "fa" ? "آشنایی با آزمون" : "Test familiarization") : c.title}>
             {order.map((name) => {
               const done = skills.some((skill) => skill.skill === name && skill.status === "completed");
               return <li key={name} data-active={name === selectedSkill} aria-current={name === selectedSkill ? "step" : undefined}>
@@ -234,7 +236,8 @@ function PlacementPlayer() {
         {section && item ? (
           <>
             {remaining === 0 ? <Alert severity="info" role="status">{c.expired}</Alert> : null}
-            {selectedSkill === "listening" ? <PlacementListening key={section.attemptId} source={clip?.audioId ? "/api/media/" + clip.audioId : null}
+            {familiarization && <Alert severity="info">{locale === "fa" ? "آشنایی با آزمون · بدون تعیین نمره" : "Test familiarization · no score"}</Alert>}
+            {selectedSkill === "listening" && !clip?.audioId && familiarization ? <Alert severity="info">{locale === "fa" ? "صوت موجود نیست. این بخش ارزیابی شنیدن نیست." : "No audio is available. This section does not assess listening."}</Alert> : selectedSkill === "listening" ? <PlacementListening key={section.attemptId} source={clip?.audioId ? "/api/media/" + clip.audioId : null}
               transcript={transcript} consumed={audioConsumed} begin={beginListening} /> : null}
             <div className="placement-question-layout" data-skill={selectedSkill}>
               <Paper component="section" className="placement-question placement-surface" variant="outlined">
@@ -258,6 +261,11 @@ function PlacementPlayer() {
                       value={answers[item.id]?.value ?? ""} onChange={(event) => queue.current?.write(item.id, event.target.value, 350)}
                       onBlur={() => queue.current?.flush()} /></div>
                 ) : null}
+                {item.stem.libraryTable && <table dir="ltr" lang="en" className="placement-library-table">
+                  <caption>Books lent by desk and day</caption>
+                  <thead><tr><th scope="col">Desk</th><th scope="col">Monday</th><th scope="col">Friday</th></tr></thead>
+                  <tbody><tr><th scope="row">Desk A</th><td>12</td><td>30</td></tr><tr><th scope="row">Desk B</th><td>8</td><td>8</td></tr></tbody>
+                </table>}
                 {selectedSkill === "writing" ? (
                   <div className="placement-editor">
                     <label htmlFor="placement-written-answer">{c.answer}</label>

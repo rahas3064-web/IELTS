@@ -3,6 +3,7 @@ import { api } from "@/src/lib/api-client";
 
 export type FrameData = {
   unreadCount: number;
+  starterPractice?: { id: string; titleFa: string; titleEn: string; minutes: number } | null;
   streak: { current: number; best: number; activeToday: boolean };
   week: {
     start: string;

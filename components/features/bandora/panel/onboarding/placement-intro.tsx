@@ -57,6 +57,10 @@ function PlacementChoice({ onOnboardingBack }: { onOnboardingBack?: () => void }
   const navigate = useNavigate();
   const [mode, setMode] = useState<PlacementMode>(me?.profile?.placementMode ?? "quick");
   const [attempt, setAttempt] = useState<"loading" | "new" | "resume" | "error">("loading");
+  const [availability, setAvailability] = useState<"placement" | "familiarization" | "unavailable" | null>(null);
+  const fa = i18n.locale === "fa";
+  const familiar = availability === "familiarization";
+  const unavailable = availability === "unavailable";
   const [reload, setReload] = useState(0);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
@@ -71,8 +75,13 @@ function PlacementChoice({ onOnboardingBack }: { onOnboardingBack?: () => void }
     const controller = new AbortController();
     setAttempt("loading");
     setError(null);
-    api.get<{ attempt: { id: string } | null }>("/api/placement/current", { signal: controller.signal })
-      .then(({ attempt }) => { if (!controller.signal.aborted) setAttempt(attempt ? "resume" : "new"); })
+    api.get<{ attempt: { id: string; familiarization?: boolean } | null; availability?: "placement" | "familiarization" | "unavailable" }>("/api/placement/current", { signal: controller.signal })
+      .then(({ attempt, availability }) => {
+        if (!controller.signal.aborted) {
+          setAttempt(attempt ? "resume" : "new");
+          setAvailability(attempt?.familiarization ? "familiarization" : availability ?? "placement");
+        }
+      })
       .catch((failure) => {
         if (!controller.signal.aborted) {
           setError(failure);
@@ -126,8 +135,10 @@ function PlacementChoice({ onOnboardingBack }: { onOnboardingBack?: () => void }
         </Button>
       </Paper>
       <section className="bd-placement-choice__content" aria-labelledby="placement-choice-title">
-        <h1 id="placement-choice-title" ref={heading} tabIndex={-1}>{attempt === "resume" ? c.resumeTitle : c.title}</h1>
-        <p className="bd-placement-choice__lead">{attempt === "resume" ? c.resumeLead : c.lead}</p>
+        <h1 id="placement-choice-title" ref={heading} tabIndex={-1}>{familiar ? (fa ? "آشنایی با آزمون" : "Test familiarization") : attempt === "resume" ? c.resumeTitle : c.title}</h1>
+        <p className="bd-placement-choice__lead">{familiar ? (fa ? "پنج سؤال نمونه، بدون تعیین نمره." : "Five sample questions, without a placement score.")
+          : unavailable && attempt !== "resume" ? (fa ? "تعیین‌سطح فعلاً در دسترس نیست. می‌توانی تمرین را شروع کنی." : "Placement is currently unavailable. You can start with practice.")
+          : attempt === "resume" ? c.resumeLead : c.lead}</p>
         {examType ? (
           <div className="bd-placement-choice__context">
             <span>{c.exam}: {t("onboarding.exam." + examType)}</span>
@@ -135,7 +146,7 @@ function PlacementChoice({ onOnboardingBack }: { onOnboardingBack?: () => void }
           </div>
         ) : null}
         {attempt === "loading" ? <p role="status">{t("state.loading")}</p> : null}
-        {attempt === "new" && examType ? (
+        {attempt === "new" && examType && availability === "placement" ? (
           <fieldset className="bd-placement-choice__grid" disabled={busy}>
             <legend className="bd-sr">{c.lead}</legend>
             {modes.map((option) => (
@@ -166,13 +177,13 @@ function PlacementChoice({ onOnboardingBack }: { onOnboardingBack?: () => void }
           action={attempt === "error" ? <Button onClick={() => setReload((count) => count + 1)}>{t("state.retry")}</Button> : undefined}>
             {errorText(error, i18n)}
         </Alert> : null}
-        {attempt === "new" || attempt === "resume" ? (
+        {(attempt === "new" && !unavailable) || attempt === "resume" ? (
           <Button className="bd-placement-choice__start" variant="contained" disabled={busy} onClick={() => void go(false)}>
-            {busy ? t("common.saving") : !examType ? t("common.next") : attempt === "resume" ? c.resume : c.start}
+            {busy ? t("common.saving") : !examType ? t("common.next") : familiar ? (attempt === "resume" ? (fa ? "ادامهٔ آشنایی" : "Resume introduction") : (fa ? "شروع آشنایی" : "Start introduction")) : attempt === "resume" ? c.resume : c.start}
           </Button>
         ) : null}
         <Button color="inherit" disabled={busy} onClick={() => void go(true)}>{c.skip}</Button>
-        <p className="bd-placement-choice__fine">{c.disclaimer}</p>
+        {availability === "placement" && <p className="bd-placement-choice__fine">{c.disclaimer}</p>}
       </section>
     </Box>
   );

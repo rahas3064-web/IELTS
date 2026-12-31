@@ -181,3 +181,7 @@
   cursor: default;
 }
 .placement-speaking audio:not([controls]) { display: none; }
+
+.placement-library-table { inline-size: 100%; border-collapse: collapse; text-align: center; font-family: Newsreader, Georgia, serif; }
+.placement-library-table caption { text-align: start; font-size: 1rem; }
+.placement-library-table :is(th, td) { padding: 8px; border-block-end: 1px solid currentColor; }

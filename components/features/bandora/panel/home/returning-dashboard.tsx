@@ -47,14 +47,16 @@ export function ReturningDashboard({ data, loading, failed, retry, assessed }: P
   const planComplete = total > 0 && done === total;
   const taskTitle = (task: (typeof tasks)[number]) => locale === "fa" ? task.titleFa : task.titleEn;
   const statusLabels = { pending: c.pending, done: c.completed, skipped: c.skipped };
+  const starter = !assessed && !next && !planComplete ? data?.starterPractice : null;
   const destination = next
     ? next.kind === "mock" ? "/app/mock" : next.kind === "placement" ? "/app/placement/intro"
       : next.setId ? "/app/plan" : next.skill ? "/app/practice?skill=" + encodeURIComponent(next.skill) : "/app/plan"
-    : assessed || planComplete ? "/app/practice" : "/app/placement/intro";
+    : starter ? "/app/practice?set=" + encodeURIComponent(starter.id)
+      : assessed || planComplete ? "/app/practice" : "/app/placement/intro";
   const action = destination === "/app/plan" ? c.plan : destination === "/app/mock" ? c.mock
     : destination === "/app/placement/intro" ? c.placement : c.practice;
   const title = next ? taskTitle(next)
-    : planComplete ? c.done : plan?.hasPlan ? c.freeDay : assessed ? c.noPlan : c.start;
+    : planComplete ? c.done : plan?.hasPlan ? c.freeDay : starter ? locale === "fa" ? starter.titleFa : starter.titleEn : assessed ? c.noPlan : c.start;
   const planLink = destination !== "/app/plan" && (assessed || plan?.hasPlan);
   const minutes = (value: number) => `${digits(value)} ${c.minutes}`;
   const days = (value: number) => locale === "en" && value === 1 ? "day" : c.day;
@@ -78,6 +80,7 @@ export function ReturningDashboard({ data, loading, failed, retry, assessed }: P
             <div className="rd-today-task">
               <span className="rd-next-label"><BookOpen size={15} aria-hidden="true" />{c.next}</span>
               <Typography component="h3" variant="h2">{title}</Typography>
+              {starter && <p>{t("placement.skill.reading")} · {digits(starter.minutes)} {locale === "fa" ? "دقیقه" : "min"}</p>}
               {next?.skill && <p>{t("placement.skill." + next.skill)}</p>}
               {!next && !planComplete && assessed && <p>{c.practiceHint}</p>}
               <div className="rd-actions">

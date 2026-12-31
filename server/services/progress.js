@@ -1,4 +1,5 @@
 import { addDays, tehranDay } from "../core/tehran-time.js";
+import { practiceEvidenceSql } from "./learning-evidence.js";
 import { weekActivitySql } from "./frame.js";
 import { practiceAccess, setIsOpen } from "./entitlements.js";
 
@@ -15,7 +16,7 @@ const attemptsSql = `
   where a.user_id = $1 and not s.is_dev_fixture and (s.exam_type = 'both' or s.exam_type = p.exam_type)
     and (a.completed_at at time zone 'Asia/Tehran')::date between $2::date and $3::date
     and a.status in ('scored','scoring_failed','submitted')
-    and exists (select 1 from practice_answers ans where ans.attempt_id = a.id and btrim(coalesce(ans.answer->>'value','')) <> '')`;
+    and ${practiceEvidenceSql("a")}`;
 
 function practiceResult(row) {
   return row ? {
@@ -74,7 +75,7 @@ export async function loadProgress(db, { userId, now, assessment, period, skill,
     `select count(*)::int as days, coalesce(sum(json_array_length(weekly.activities)),0)::int as work,
        coalesce(json_object_agg(weekly.day, json_array_length(weekly.activities))
          filter (where weekly.day::date >= $4::date), '{}'::json) as week
-     from (select $1::uuid as id) q cross join lateral (${weekActivitySql({ requirePracticeAnswer: true })}) weekly`, [userId, today, from, addDays(today,-6)],
+     from (select $1::uuid as id) q cross join lateral (${weekActivitySql()}) weekly`, [userId, today, from, addDays(today,-6)],
   );
   const { rows: [plan] } = await db.query(
     `select count(*)::int as assigned, count(*) filter (where t.status='done')::int as done
@@ -124,7 +125,7 @@ export async function loadProgress(db, { userId, now, assessment, period, skill,
   }
   return {
     target: profile?.target_band == null ? null : Number(profile.target_band), examDate: profile?.exam_date ?? null,
-    hasAssessment: Boolean(assessment), studyDays: totals.days, completedWork: totals.work, plan,
+    hasAssessment: Boolean(assessment?.skills.some((row) => row.maxScore > 0 || row.bandEstimate === "shown")), studyDays: totals.days, completedWork: totals.work, plan,
     week: Array.from({ length: 7 }, (_, index) => {
       const day = addDays(today, index - 6);
       return { day, count: totals.week[day] ?? 0 };

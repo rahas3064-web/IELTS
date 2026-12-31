@@ -177,7 +177,7 @@ describe("placement runner", () => {
       const done = await device.request("POST", `/api/placement/attempts/${id}/skills/listening/complete`);
       expect(done.status).toBe(200);
       const after = await device.request("GET", `/api/placement/attempts/${id}`);
-      expect(after.json.skills[0]).toMatchObject({ status: "completed", rawScore: 0, maxScore: 2 });
+      expect(after.json.skills[0]).toMatchObject({ status: "completed", rawScore: null, maxScore: null });
 
       expect((await device.request("POST", `/api/placement/attempts/${id}/skills/reading/start`)).status).toBe(200);
       const readingItem = items.find((i) => i.skill === "reading").id;
@@ -304,7 +304,7 @@ describe("free vs premium practice", () => {
 });
 
 describe("placement result and plan", () => {
-  it("keeps the existing legacy result and uses only compatible validated evidence for planning", async () => {
+  it("withholds legacy estimates without responses and uses only compatible evidence for planning", async () => {
     const { device, userId } = await learner();
     await t.db.query(
       `update learner_profiles set target_band = 6.5, exam_date = '2027-03-06', exam_date_precision = 'exact' where user_id = $1`,
@@ -331,16 +331,16 @@ describe("placement result and plan", () => {
     const report = await device.request("GET", "/api/placement/result?view=report");
     expect(report.status).toBe(200);
     expect(report.json).toMatchObject({ overall: null, gap: null, target: 6.5, examDate: "2027-03-06" });
-    expect(report.json.skills.find((row) => row.skill === "reading")).toMatchObject({ rawScore: 0, maxScore: 2, band: null, bandEstimate: "unavailable" });
+    expect(report.json.skills.find((row) => row.skill === "reading")).toMatchObject({ rawScore: null, maxScore: null, band: null, bandEstimate: "unavailable" });
     expect(report.json.skills.find((row) => row.skill === "speaking")).toMatchObject({ band: null, note: "missing" });
     const result = await device.request("GET", "/api/placement/result");
     expect(result.status).toBe(200);
-    expect(result.json.overall).toBe(5.5);
-    expect(result.json.gap).toBe(1);
+    expect(result.json.overall).toBeNull();
+    expect(result.json.gap).toBeNull();
     expect(result.json.estimate).toBe(true);
     expect(result.json.official).toBe(false);
-    expect(result.json.skills.find((row) => row.skill === "writing").note).toBe("weak");
-    expect(result.json.skills.find((row) => row.skill === "listening").note).toBe("strength");
+    expect(result.json.skills.find((row) => row.skill === "writing").note).toBe("missing");
+    expect(result.json.skills.find((row) => row.skill === "listening").note).toBe("missing");
     const idle = await device.request("GET", "/api/plan");
     expect(idle.json.plan).toBeNull();
     expect((await t.db.query("select count(*)::int as n from study_plans where user_id = $1", [userId])).rows[0].n).toBe(before.rows[0].n);

@@ -1,3 +1,4 @@
+import { familiarizationSql, mockEvidenceSql, placementSkillEvidenceSql, practiceEvidenceSql } from "./learning-evidence.js";
 // Streak service (spec S2). A Tehran calendar day counts when the learner finished
 // at least one practice attempt, placement skill or mock section that day. The
 // streak is the run of counted days ending today (or yesterday while today is still
@@ -115,18 +116,19 @@ const SETTINGS_COLUMNS = `
   (select study_days from learner_profiles where user_id = $1) as study_days`;
 
 /** Every Tehran day with finished activity (practice, placement skill, mock section, or lesson). */
-const ACTIVITY_DAYS_SQL = `
+export const ACTIVITY_DAYS_SQL = `
   select to_char(d, 'YYYY-MM-DD') as day from (
     select (completed_at at time zone 'Asia/Tehran')::date as d
-      from practice_attempts where user_id = $1 and completed_at is not null
+      from practice_attempts pa where user_id = $1 and completed_at is not null and ${practiceEvidenceSql("pa")}
     union
     select (s.completed_at at time zone 'Asia/Tehran')::date
       from placement_skill_attempts s join placement_attempts a on a.id = s.attempt_id
-      where a.user_id = $1 and s.status = 'completed'
+      where a.user_id = $1 and s.status = 'completed' and not (${familiarizationSql('a.version_id')})
+        and ${placementSkillEvidenceSql('s','a')}
     union
     select (s.completed_at at time zone 'Asia/Tehran')::date
       from mock_section_attempts s join mock_attempts a on a.id = s.mock_attempt_id
-      where a.user_id = $1 and s.status = 'completed'
+      where a.user_id = $1 and s.status = 'completed' and ${mockEvidenceSql('s')}
     union
     select (completed_at at time zone 'Asia/Tehran')::date
       from lesson_runs where user_id = $1 and completed_at is not null
@@ -174,21 +176,14 @@ export async function recordActivity(tx, userId, completedAt) {
 }
 
 /**
- * The streak to display now: the cached row, re-derived against today's Tehran day.
+ * The streak to display now, derived from valid recorded activity in Tehran.
  * @param {{query: Function}} db
  * @param {string} userId
  * @param {Date} now
  * @returns {Promise<Streak>}
  */
 export async function getStreak(db, userId, now) {
-  const { rows } = await db.query(
-    `select s.current, s.best, to_char(s.last_active_day, 'YYYY-MM-DD') as last_active_day, ${SETTINGS_COLUMNS}
-     from (select $1::uuid as id) q left join user_streaks s on s.user_id = q.id`,
-    [userId],
-  );
-  const row = rows[0];
-  const cache = row.current === null
-    ? null
-    : { current: row.current, best: row.best, lastActiveDay: row.last_active_day };
-  return deriveCachedStreak(cache, tehranDay(now), optionsFromRow(row));
+  const { rows: settings } = await db.query(`select ${SETTINGS_COLUMNS}`, [userId]);
+  const { rows: days } = await db.query(ACTIVITY_DAYS_SQL, [userId]);
+  return computeStreak(days.map((row) => row.day), tehranDay(now), optionsFromRow(settings[0] ?? {}));
 }

@@ -104,6 +104,7 @@ function ReportCards({ data }: { data: PlacementReport }) {
   const formatBand = (value: number) => band.format(value);
   const list = (items: string[]) => new Intl.ListFormat(locale).format(items);
   const complete = report.overall != null;
+  const insufficient = data.familiarization || report.skills.every((entry) => entry.band == null && !entry.counts);
   const strengths = complete ? report.skills.filter((row) => row.note === "strength").map((row) => t("placement.skill." + row.skill)) : [];
   const needs = complete ? report.skills.filter((row) => row.note === "weak").map((row) => t("placement.skill." + row.skill)) : [];
   const days = when && data.daysLeft != null && Number.isInteger(data.daysLeft)
@@ -116,9 +117,9 @@ function ReportCards({ data }: { data: PlacementReport }) {
       <div className="placement-report__summary">
         <Paper component="section" className="placement-report__hero" elevation={0} aria-labelledby="placement-estimate-title">
           <FileText size={22} strokeWidth={1.6} aria-hidden />
-          <h3 id="placement-estimate-title">{complete ? c.estimate : c.initial}</h3>
+          <h3 id="placement-estimate-title">{complete ? c.estimate : insufficient ? (locale === "fa" ? "شواهد کافی نیست" : "Not enough evidence") : c.initial}</h3>
           {report.overall !== null ? <strong className="placement-report__overall">{formatBand(report.overall)}</strong> : null}
-          <p>{complete ? c.estimateNote : report.missing.length ? c.initialNote : c.missingOverall}</p>
+          <p>{complete ? c.estimateNote : data.familiarization ? (locale === "fa" ? "این تمرین برای آشنایی با آزمون بود." : "This activity was an introduction to the test.") : report.missing.length ? c.initialNote : c.missingOverall}</p>
         </Paper>
         <Paper component="section" variant="outlined" className="placement-report__card" aria-labelledby="placement-target-title">
           <h3 id="placement-target-title"><CalendarDays size={18} strokeWidth={1.6} aria-hidden />{c.targetPanel}</h3>
@@ -130,14 +131,14 @@ function ReportCards({ data }: { data: PlacementReport }) {
         </Paper>
       </div>
       <ul className="placement-report__skills" aria-label={c.scores}>
-        {report.skills.map(({ skill, counts, band: score }) => {
+        {report.skills.map(({ skill, counts, band: score, unanswered }) => {
           const Icon = icons[skill];
           return (
             <Paper key={skill} component="li" variant="outlined" className="placement-report__card placement-report__skill">
               <h3><span className="placement-report__icon"><Icon size={18} strokeWidth={1.65} aria-hidden /></span>{t("placement.skill." + skill)}</h3>
               <div className="placement-report__metric">
                 {score != null ? <><span>{c.band}</span><strong>{formatBand(score)}</strong></> : null}
-                {counts ? <><span>{c.raw}</span><strong>{n(counts.raw)} <small>{c.of}</small> {n(counts.max)}</strong></> : null}
+                {counts ? <><span>{c.raw}</span><strong>{n(counts.raw)} <small>{c.of}</small> {n(counts.max)}</strong>{unanswered != null && <small>{n(unanswered)} {locale === "fa" ? "بی‌پاسخ" : "unanswered"}</small>}</> : null}
                 {score == null && !counts ? <span className="placement-report__unavailable" aria-label={c.unavailable}>—</span> : null}
               </div>
             </Paper>

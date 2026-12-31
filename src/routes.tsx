@@ -50,6 +50,7 @@ function Placeholder({ titleKey }: { titleKey: string }) {
   return <PagePlaceholder titleKey={titleKey} />;
 }
 
+const ReadingPracticePage = lazy(() => import("@/components/features/bandora/panel/practice/reading-practice").then(({ ReadingPracticePage }) => ({ default: ReadingPracticePage })));
 const HomePage = lazy(() => import("@/components/features/bandora/panel/home-page").then(({ HomePage }) => ({ default: HomePage })));
 const ProgressPage = lazy(() => import("@/components/features/bandora/panel/progress/report").then(({ ProgressPage }) => ({ default: ProgressPage })));
 const LearningPathPage = lazy(() => import("@/components/features/bandora/panel/home/learning-path").then(({ LearningPathPage }) => ({ default: LearningPathPage })));
@@ -95,6 +96,7 @@ export function AppRoutes() {
             </RequireAuth>
           }
         />
+        <Route path="/app/practice/reading/:attemptId" element={<RequireAuth><Suspense fallback={<CardSkeleton />}><ReadingPracticePage /></Suspense></RequireAuth>} />
         <Route path="/app/placement" element={<RequireAuth><PlacementPage /></RequireAuth>} />
         <Route
           path="/app"
