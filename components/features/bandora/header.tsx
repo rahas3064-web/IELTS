@@ -1,6 +1,7 @@
+import { List, X } from "@/src/design-system/icons/phosphor";
 import Link from "@/components/link";
 import type { ComponentProps, CSSProperties } from "react";
-import { FOOTER_TAG, NAV, menuIcon, type Lang } from "@/components/features/bandora/content";
+import { FOOTER_TAG, NAV, type Lang } from "@/components/features/bandora/content";
 import { LangToggle, LoginLink, Logo, SignupLink } from "@/components/features/bandora/bits";
 
 const ENAMAD_HREF = "https://trustseal.enamad.ir/?id=8815501&Code=2Tsc6O5b6CL8gxvGp4hsJDH0N6wCTRgn";
@@ -61,9 +62,7 @@ export function BandoraHeader({
         <Logo />
         {mobile ? (
           <button type="button" onClick={onToggleMenu} aria-label="منو" style={{ background: "none", border: "1px solid var(--landing-border)", borderRadius: 4, width: 44, height: 44, display: "grid", placeItems: "center", cursor: "pointer", color: "var(--landing-ink)" }}>
-            <svg width="22" height="22" viewBox="0 0 24 24" style={{ width: 22, height: 22, fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" }}>
-              <path d={menuIcon(menu)} />
-            </svg>
+            {menu ? <X size={22} /> : <List size={22} />}
           </button>
         ) : (
           <>

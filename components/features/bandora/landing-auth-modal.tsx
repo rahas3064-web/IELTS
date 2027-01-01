@@ -1,3 +1,4 @@
+import { X } from "@/src/design-system/icons/phosphor";
 import { useEffect, useId, useState, type CSSProperties, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "@/src/lib/api-client";
@@ -153,7 +154,7 @@ export function LandingAuthModal({
       <section role="dialog" aria-modal="true" aria-labelledby={titleId} style={panel}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 16 }}>
           <h2 id={titleId} style={{ margin: 0, fontSize: 22, color: "var(--landing-ink)" }}>{tab === "login" ? copy.signIn : copy.signUp}</h2>
-          <button type="button" onClick={onClose} aria-label={copy.close} style={{ border: "1px solid var(--landing-border)", background: "transparent", borderRadius: 4, width: 36, height: 36, cursor: "pointer" }}>×</button>
+          <button type="button" onClick={onClose} aria-label={copy.close} style={{ border: "1px solid var(--landing-border)", background: "transparent", borderRadius: 4, width: 36, height: 36, cursor: "pointer", display: "inline-grid", placeItems: "center" }}><X size={20} /></button>
         </div>
         <div role="tablist" style={{ display: "flex", gap: 8, marginBottom: 16 }}>
           {(["login", "signup"] as const).map((item) => (

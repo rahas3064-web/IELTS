@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CalendarDays, Check } from "lucide-react";
+import { CalendarBlank as CalendarDays, Check } from "@/src/design-system/icons/phosphor";
 import { api } from "@/src/lib/api-client";
 import { useT } from "@/src/i18n";
 import { EmptyStudyPlan, SavedPlanDashboard, type PlanActivity } from "./saved-plan-dashboard";

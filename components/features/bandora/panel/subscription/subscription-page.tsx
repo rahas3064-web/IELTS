@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { AlertCircle, Check } from "lucide-react";
+import { WarningCircle as AlertCircle, Check } from "@/src/design-system/icons/phosphor";
 import Link from "@/components/link";
 import { useT } from "@/src/i18n";
 import { api } from "@/src/lib/api-client";
@@ -201,18 +201,18 @@ function PlanCard({ plan, current, savingsPercent }: { plan: BillingPlan; curren
       <ul className="bd-plan__list">
         {QUOTA_KEYS.map((key) => (key !== "full_mock" && plan.quotas[key] ? (
           <li key={key}>
-            <Check size={18} strokeWidth={2} aria-hidden />
+            <Check size={18} aria-hidden />
             {t("subscription.quotaLine", { count: plan.quotas[key] ?? 0, label: t(`subscription.quota.${key}`) })}
           </li>
         ) : null))}
-        <li><Check size={18} strokeWidth={2} aria-hidden /> {t("subscription.mockDaily")}</li>
+        <li><Check size={18} aria-hidden /> {t("subscription.mockDaily")}</li>
       </ul>
       <button type="button" className={`bd-btn bd-btn--block ${featured ? "bd-btn--cream" : "bd-btn--solid"}`} disabled={busy} onClick={() => void buy()}>
         {busy ? t("subscription.buying") : current ? t("subscription.renew") : t("subscription.buy")}
       </button>
       {error ? (
         <p className="bd-error bd-plan__error" role="alert">
-          <AlertCircle size={16} strokeWidth={1.6} aria-hidden />
+          <AlertCircle size={16} aria-hidden />
           <span>{error}</span>
         </p>
       ) : null}

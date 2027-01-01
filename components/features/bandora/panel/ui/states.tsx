@@ -1,4 +1,4 @@
-import { AlertCircle } from "lucide-react";
+import { WarningCircle as AlertCircle } from "@/src/design-system/icons/phosphor";
 import Link from "@/components/link";
 import { useT } from "@/src/i18n";
 
@@ -26,7 +26,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   return (
     <div className="bd-state" role="alert">
       <p className="bd-error">
-        <AlertCircle size={16} strokeWidth={1.6} aria-hidden />
+        <AlertCircle size={16} aria-hidden />
         <span>{message}</span>
       </p>
       {onRetry ? (

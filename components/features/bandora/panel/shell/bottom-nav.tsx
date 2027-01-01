@@ -16,7 +16,7 @@ export function BottomNav({ onMore }: { onMore: () => void }) {
         const active = isNavActive(pathname, item.href);
         return (
           <Link key={item.id} href={item.href} aria-current={active ? "page" : undefined}>
-            <BdIcon name={NAV_ICONS[item.id]} />
+            <BdIcon name={NAV_ICONS[item.id]} active={active} />
             <span>{t(item.shortKey ?? item.labelKey)}</span>
           </Link>
         );

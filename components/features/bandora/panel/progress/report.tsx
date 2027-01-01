@@ -1,5 +1,5 @@
 import { Alert, Box, Button, Paper } from "@mui/material";
-import { ArrowDownToLine, AudioLines, BookOpen, CalendarDays, Headphones, NotebookPen } from "lucide-react";
+import { DownloadSimple as ArrowDownToLine, Waveform as AudioLines, BookOpen, CalendarBlank as CalendarDays, Headphones, Notebook as NotebookPen } from "@/src/design-system/icons/phosphor";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { BandoraThemeProvider } from "@/src/design-system/provider";
@@ -143,7 +143,7 @@ function ProgressReport() {
               <div><strong>{digits(report.completedWork)}</strong><span>{c.completed}</span></div>
               {report.plan.assigned > 0 && <div><strong>{numberPair(report.plan.done, report.plan.assigned)}</strong><span>{c.plan}</span></div>}
             </div>
-            <div className="pg-book" aria-hidden="true"><BookOpen strokeWidth={1.2} /></div>
+            <div className="pg-book" aria-hidden="true"><BookOpen weight="duotone" /></div>
           </Paper>
           <Paper className="pg-card pg-facts" variant="outlined" component="dl">
             <div><dt>{c.target}</dt><dd>{report.target == null ? c.missing : digits(report.target.toFixed(1))}</dd></div>
@@ -155,7 +155,7 @@ function ProgressReport() {
           <div className="pg-skills" ref={skills}>{report.skills.map((row) => {
             const Icon = icons[row.skill];
             return <Button key={row.skill} component={Link} to={skillPath(row.skill)} variant="outlined" className="pg-skill" data-skill={row.skill}>
-              <span className="pg-skill-title"><Icon size={20} aria-hidden />{skillName(row.skill)}</span>
+              <span className="pg-skill-title"><Icon weight="duotone" size={20} aria-hidden />{skillName(row.skill)}</span>
               {resultSummary(row)}
               <span>{digits(row.count)} {c.attempts}</span>
             </Button>;
@@ -213,6 +213,6 @@ function Action({ report, description }: { report: Report; description?: string 
   return <Paper className="pg-hero pg-action" variant="outlined">
     <div><h3>{c.next}</h3>{description && <p>{description}</p>}
       <Button component={Link} to={report.action.href} variant="contained">{c[report.action.type]}</Button></div>
-    <div className="pg-book" aria-hidden="true"><ArrowDownToLine strokeWidth={1.2} /></div>
+    <div className="pg-book" aria-hidden="true"><ArrowDownToLine weight="duotone" /></div>
   </Paper>;
 }

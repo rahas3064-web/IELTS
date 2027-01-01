@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from "react";
-import { AlertCircle } from "lucide-react";
+import { WarningCircle as AlertCircle } from "@/src/design-system/icons/phosphor";
 import { toast } from "sonner";
 import { ApiClientError, api } from "@/src/lib/api-client";
 import { errorText, fieldErrorText } from "@/src/lib/error-message";
@@ -22,7 +22,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
     <p id={id} className="bd-error" role="alert">
-      <AlertCircle size={16} strokeWidth={1.6} aria-hidden />
+      <AlertCircle size={16} aria-hidden />
       <span>{message}</span>
     </p>
   );

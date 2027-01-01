@@ -1,3 +1,4 @@
+import { BookOpen, CalendarBlank, ChatText, Target } from "@/src/design-system/icons/phosphor";
 import { CTA, FEATURES, FEATURES_HEAD, HOW_HEAD, PHILOSOPHY, stepViews, type Timeline } from "@/components/features/bandora/content";
 import { estedad } from "@/components/features/bandora/bits";
 
@@ -51,6 +52,8 @@ function ProgressPath() {
   );
 }
 
+const FEATURE_ICONS = { placement: Target, plan: CalendarBlank, practice: BookOpen, feedback: ChatText };
+
 export function BandoraFeatures() {
   return (
     <section id="features" data-screen-label="05 Core Features" style={{ padding: "112px 24px", borderTop: "1px solid var(--landing-border)" }}>
@@ -59,17 +62,18 @@ export function BandoraFeatures() {
           <h2 style={{ fontFamily: estedad, fontWeight: 800, fontSize: "clamp(26px,3.2vw,38px)", lineHeight: 1.6, margin: 0, color: "var(--landing-ink)", textWrap: "balance" }}>{FEATURES_HEAD.title}</h2>
         </div>
         <div className="bd-feature-grid">
-          {FEATURES.map((feature) => (
-            <article key={feature.key} data-reveal="1" className="bd-feature" data-feature={feature.key}>
-              <div className="bd-feature-object" aria-hidden="true">
-                <svg width="35" height="35" viewBox="0 0 24 24">
-                  <path d={feature.d} />
-                </svg>
-              </div>
-              <h3>{feature.title}</h3>
-              <p>{feature.desc}</p>
-            </article>
-          ))}
+          {FEATURES.map((feature) => {
+            const Icon = FEATURE_ICONS[feature.key as keyof typeof FEATURE_ICONS];
+            return (
+              <article key={feature.key} data-reveal="1" className="bd-feature" data-feature={feature.key}>
+                <div className="bd-feature-object" aria-hidden="true">
+                  <Icon size={24} weight="duotone" />
+                </div>
+                <h3>{feature.title}</h3>
+                <p>{feature.desc}</p>
+              </article>
+            );
+          })}
         </div>
       </div>
     </section>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Lock } from "lucide-react";
+import { Lock } from "@/src/design-system/icons/phosphor";
 import Link from "@/components/link";
 import { api, ApiClientError } from "@/src/lib/api-client";
 import { errorText } from "@/src/lib/error-message";
@@ -240,7 +240,7 @@ export function MockPage() {
       {errorBox}
       {data && !data.enabled ? (
         <div className="bd-alert bd-alert--info bd-stack">
-          <p className="bd-mock__lock"><Lock size={16} strokeWidth={1.6} aria-hidden /> <span>{t("mock.locked")}</span></p>
+          <p className="bd-mock__lock"><Lock size={16} aria-hidden /> <span>{t("mock.locked")}</span></p>
           <Link href="/app/subscription" className="bd-btn bd-btn--solid">{t("mock.upgrade")}</Link>
         </div>
       ) : null}
@@ -257,7 +257,7 @@ export function MockPage() {
             ) : null}
           </div>
           {mock.locked ? (
-            <Link href="/app/subscription" className="bd-btn bd-btn--outline"><Lock size={15} strokeWidth={1.6} aria-hidden /> {t("mock.premiumOnly")}</Link>
+            <Link href="/app/subscription" className="bd-btn bd-btn--outline"><Lock size={15} aria-hidden /> {t("mock.premiumOnly")}</Link>
           ) : mock.attempt ? (
             <button type="button" className="bd-btn bd-btn--outline" onClick={() => openAttempt(mock.attempt!.id)}>
               {mock.attempt.status === "completed" ? t("mock.viewResult") : t("mock.continue")}

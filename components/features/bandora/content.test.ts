@@ -31,7 +31,7 @@ describe("bandora landing content", () => {
     expect(NAV.map((item) => item.label)).toEqual(["امکانات", "نحوه کار", "دسترسی", "سؤالات متداول"]);
     expect(NAV.map((item) => item.href)).toEqual(["#features", "#how-it-works", "#pricing", "#faq"]);
     expect(FREE_FEATURES).toEqual(["تمرین خواندن با ۸ سؤال", "دلیل پاسخ‌ها و برنامهٔ مطالعه"]);
-    expect(PREMIUM_FEATURES).toEqual(["خرید اشتراک ویژه فعلاً فعال نیست."]);
+    expect(PREMIUM_FEATURES).toEqual(["دسترسی به همهٔ بخش‌های تمرین‌های منتشرشده"]);
     expect(FEATURES.map((item) => item.key)).toEqual(["placement", "plan", "practice", "feedback"]);
     expect(TASKS.map(({ label }) => label)).toEqual(["تمرین خواندن · ۱۰ دقیقه"]);
     expect(TASKS[0]?.td).toBe("none");

@@ -24,7 +24,7 @@ export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => voi
               aria-current={isNavActive(pathname, item.href) ? "page" : undefined}
               onClick={onClose}
             >
-              <BdIcon name={NAV_ICONS[item.id]} size={24} />
+              <BdIcon name={NAV_ICONS[item.id]} active={isNavActive(pathname, item.href)} size={24} />
               <span>{t(item.labelKey)}</span>
             </Link>
           );

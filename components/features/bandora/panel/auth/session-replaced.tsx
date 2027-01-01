@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { MonitorX } from "lucide-react";
+import { Monitor as MonitorX } from "@/src/design-system/icons/phosphor";
 import { useAuth } from "@/src/auth/auth-provider";
 import { useT } from "@/src/i18n";
 import { Logo } from "@/components/features/bandora/panel/ui/logo";
@@ -13,7 +13,7 @@ export function SessionReplaced() {
     <main className="bd-auth" role="alertdialog" aria-labelledby="replaced-title" aria-describedby="replaced-body">
       <Logo href="/" />
       <section className="bd-card bd-auth__card">
-        <MonitorX size={28} strokeWidth={1.6} aria-hidden className="bd-auth__icon" />
+        <MonitorX size={28} aria-hidden className="bd-auth__icon" />
         <h1 id="replaced-title" className="bd-title">{t("replaced.title")}</h1>
         <p id="replaced-body" className="bd-sub">{t("replaced.body")}</p>
         <button

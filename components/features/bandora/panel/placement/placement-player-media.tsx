@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Alert, Button, Paper } from "@mui/material";
-import { Mic, Play, Square, Trash2 } from "lucide-react";
+import { Microphone as Mic, Play, Square, Trash as Trash2 } from "@/src/design-system/icons/phosphor";
 import { formatClock, useT } from "@/src/i18n";
 import { useRecorder } from "@/components/features/bandora/panel/speaking/use-recorder";
 import { playerCopy } from "./placement-player-copy";

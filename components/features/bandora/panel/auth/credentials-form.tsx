@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import { Button, IconButton, InputAdornment, TextField } from "@mui/material";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeSlash as EyeOff } from "@/src/design-system/icons/phosphor";
 import { BandoraThemeProvider } from "@/src/design-system/provider";
 import { useT } from "@/src/i18n";
 import { errorText, fieldErrorText } from "@/src/lib/error-message";

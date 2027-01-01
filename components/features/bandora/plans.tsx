@@ -1,5 +1,11 @@
-import { CHECK_PATH, FAQ_HEAD, FINAL_CTA, FREE_FEATURES, PREMIUM_FEATURES, PRICING_HEAD, faqView } from "@/components/features/bandora/content";
+import { CaretDown, Check as CheckIcon } from "@/src/design-system/icons/phosphor";
+import { FAQ_HEAD, FINAL_CTA, FREE_FEATURES, PREMIUM_FEATURES, PRICING_HEAD, faqView } from "@/components/features/bandora/content";
 import { SignupLink, estedad } from "@/components/features/bandora/bits";
+
+const premiumTerms = [
+  { key: "monthly", term: "یک‌ماهه", amount: "۹۹۸٬۰۰۰" },
+  { key: "quarterly", term: "سه‌ماهه", amount: "۱٬۸۹۷٬۰۰۰" },
+] as const;
 
 export function BandoraPricing({ onSignup }: { onSignup: () => void }) {
   return (
@@ -24,7 +30,22 @@ export function BandoraPricing({ onSignup }: { onSignup: () => void }) {
           </div>
           <div data-reveal="1" className="bd-premium-card">
             <h3>اشتراک ویژه</h3>
-            <p className="bd-premium-status">{PREMIUM_FEATURES[0]}</p>
+            <div className="bd-premium-prices">
+              {premiumTerms.map(({ key, term, amount }) => (
+                <p key={key}><span>{term}</span><strong>{amount} <small>تومان</small></strong></p>
+              ))}
+            </div>
+            <p className="bd-premium-benefit"><Check color="var(--landing-accent)" />{PREMIUM_FEATURES[0]}</p>
+            <p className="bd-premium-status" id="bd-payment-status">پرداخت فعلاً فعال نیست.</p>
+            <details className="bd-premium-selection">
+              <summary className="bd-cream bd-premium-link" aria-describedby="bd-payment-status">خرید اشتراک</summary>
+              <fieldset>
+                <legend>پیش‌نمایش انتخاب مدت اشتراک</legend>
+                {premiumTerms.map(({ key, term }) => (
+                  <label key={key}><input type="radio" name="bd-premium-term" value={key} /> {term}</label>
+                ))}
+              </fieldset>
+            </details>
           </div>
         </div>
       </div>
@@ -34,9 +55,7 @@ export function BandoraPricing({ onSignup }: { onSignup: () => void }) {
 
 function Check({ color }: { color: string }) {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" style={{ width: 18, height: 18, flex: "none", color, fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" }}>
-      <path d={CHECK_PATH} />
-    </svg>
+    <CheckIcon size={18} style={{ flex: "none", color }} />
   );
 }
 
@@ -52,9 +71,7 @@ export function BandoraFaq({ open, onToggle }: { open: number; onToggle: (index:
             <div key={item.q} style={{ borderBottom: "1px solid var(--landing-border)" }}>
               <button type="button" onClick={() => onToggle(index)} aria-expanded={item.open} aria-controls={"bd-faq-answer-" + index} style={{ all: "unset", boxSizing: "border-box", width: "100%", cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 20, padding: "24px 4px", fontFamily: estedad, fontWeight: 600, fontSize: 18, lineHeight: 1.7, color: "var(--landing-ink)" }}>
                 <span>{item.q}</span>
-                <svg width="22" height="22" viewBox="0 0 24 24" style={{ width: 22, height: 22, flex: "none", color: "var(--landing-primary)", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round", transition: "transform .3s", transform: item.rot }}>
-                  <path d="M6 9l6 6 6-6" />
-                </svg>
+                <CaretDown size={22} style={{ flex: "none", color: "var(--landing-primary)", transition: "transform .3s", transform: item.rot }} />
               </button>
               <div id={"bd-faq-answer-" + index} aria-hidden={!item.open} style={{ display: "grid", gridTemplateRows: item.rows, transition: "grid-template-rows .35s ease" }}>
                 <div style={{ overflow: "hidden" }}>

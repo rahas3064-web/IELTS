@@ -1,5 +1,5 @@
 import { Alert, Button, Dialog, DialogContent, DialogTitle, Paper, Skeleton, Typography, useMediaQuery } from "@mui/material";
-import { BookOpen, Check, ChevronLeft, ChevronRight, LockKeyhole, X } from "lucide-react";
+import { BookOpen, Check, CaretLeft as ChevronLeft, CaretRight as ChevronRight, LockKey as LockKeyhole, X } from "@/src/design-system/icons/phosphor";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { BandoraThemeProvider } from "@/src/design-system/provider";

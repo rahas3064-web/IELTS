@@ -28,14 +28,6 @@ type Lesson = {
   applyMax: number;
 };
 
-function CreamTick() {
-  return (
-    <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden>
-      <path d="M2.2 6.2 4.7 8.6 9.8 3.2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 /** Four-stage lesson. The done screen after review is only a stub. */
 export function LessonStubPage() {
   const { nodeId = "" } = useParams();
@@ -103,7 +95,7 @@ export function LessonStubPage() {
             const state = step < index ? "done" : step === index ? "current" : "upcoming";
             return (
               <li key={stage} data-state={state} data-prev={step > 0 && step - 1 < index ? "done" : undefined}>
-                <span className="bd-steps__dot">{state === "done" ? <CreamTick /> : digits(step + 1)}</span>
+                <span className="bd-steps__dot">{state === "done" ? <BdIcon name="check" size={12} /> : digits(step + 1)}</span>
                 <span className="bd-steps__label">{t(`lesson.stage.${stage}`)}</span>
               </li>
             );

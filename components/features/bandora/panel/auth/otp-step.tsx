@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { AlertCircle } from "lucide-react";
+import { WarningCircle as AlertCircle } from "@/src/design-system/icons/phosphor";
 import { ApiClientError, api } from "@/src/lib/api-client";
 import { smsRequestError } from "./sms-request-error";
 import { errorText } from "@/src/lib/error-message";
@@ -93,7 +93,7 @@ export function OtpStep({ phone, initialSeconds, onChangePhone, purpose, onVerif
         <p className="bd-sr" aria-live="polite">{busy ? t("login.otp.checking") : ""}</p>
         {error ? (
           <p id="otp-problem" className="bd-error" role="alert">
-            <AlertCircle size={16} strokeWidth={1.6} aria-hidden />
+            <AlertCircle size={16} aria-hidden />
             <span>{error}</span>
           </p>
         ) : null}

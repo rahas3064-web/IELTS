@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type FormEvent } from "react";
-import { AlertCircle } from "lucide-react";
+import { WarningCircle as AlertCircle } from "@/src/design-system/icons/phosphor";
 import { api, ApiClientError } from "@/src/lib/api-client";
 import { smsRequestError } from "./sms-request-error";
 import { fieldErrorText } from "@/src/lib/error-message";
@@ -80,7 +80,7 @@ export function PhoneStep({ initialPhone = "", onSent, purpose }: PhoneStepProps
         />
         {error ? (
           <p id={errorId} className="bd-error" role="alert">
-            <AlertCircle size={16} strokeWidth={1.6} aria-hidden />
+            <AlertCircle size={16} aria-hidden />
             <span>{error}</span>
           </p>
         ) : null}

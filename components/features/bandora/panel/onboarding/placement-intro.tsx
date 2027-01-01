@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Alert, Box, Button, Paper, Radio } from "@mui/material";
-import { ChevronLeft, ChevronRight, ClipboardList, Timer } from "lucide-react";
+import { CaretLeft as ChevronLeft, CaretRight as ChevronRight, ClipboardText as ClipboardList, Timer } from "@/src/design-system/icons/phosphor";
 import { api } from "@/src/lib/api-client";
 import { errorText } from "@/src/lib/error-message";
 import { useAuth } from "@/src/auth/auth-provider";
@@ -162,7 +162,7 @@ function PlacementChoice({ onOnboardingBack }: { onOnboardingBack?: () => void }
                     {option === "quick" ? <span className="bd-placement-choice__tag">{c.recommended}</span> : null}
                   </div>
                   <span className="bd-placement-choice__object" data-shape={option} aria-hidden="true">
-                    {option === "quick" ? <Timer size={36} strokeWidth={1.6} /> : <ClipboardList size={36} strokeWidth={1.6} />}
+                    {option === "quick" ? <Timer weight="duotone" size={36} /> : <ClipboardList weight="duotone" size={36} />}
                   </span>
                 </div>
                 <dl>

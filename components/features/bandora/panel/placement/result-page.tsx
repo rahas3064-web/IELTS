@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Alert, Button, Paper } from "@mui/material";
-import { BookOpen, CalendarDays, FileText, Headphones, Mic, PenLine } from "lucide-react";
+import { BookOpen, CalendarBlank as CalendarDays, FileText, Headphones, Microphone as Mic, PencilSimpleLine as PenLine } from "@/src/design-system/icons/phosphor";
 import Link from "@/components/link";
 import { BandoraThemeProvider } from "@/src/design-system/provider";
 import { api, ApiClientError } from "@/src/lib/api-client";
@@ -116,13 +116,13 @@ function ReportCards({ data }: { data: PlacementReport }) {
     <>
       <div className="placement-report__summary">
         <Paper component="section" className="placement-report__hero" elevation={0} aria-labelledby="placement-estimate-title">
-          <FileText size={22} strokeWidth={1.6} aria-hidden />
+          <FileText size={22} aria-hidden />
           <h3 id="placement-estimate-title">{complete ? c.estimate : insufficient ? (locale === "fa" ? "شواهد کافی نیست" : "Not enough evidence") : c.initial}</h3>
           {report.overall !== null ? <strong className="placement-report__overall">{formatBand(report.overall)}</strong> : null}
           <p>{complete ? c.estimateNote : data.familiarization ? (locale === "fa" ? "این تمرین برای آشنایی با آزمون بود." : "This activity was an introduction to the test.") : report.missing.length ? c.initialNote : c.missingOverall}</p>
         </Paper>
         <Paper component="section" variant="outlined" className="placement-report__card" aria-labelledby="placement-target-title">
-          <h3 id="placement-target-title"><CalendarDays size={18} strokeWidth={1.6} aria-hidden />{c.targetPanel}</h3>
+          <h3 id="placement-target-title"><CalendarDays size={18} aria-hidden />{c.targetPanel}</h3>
           <dl className="placement-report__facts">
             <div><dt>{c.target}</dt><dd>{report.target != null ? <strong>{formatBand(report.target)}</strong> : c.unsaved}</dd></div>
             <div><dt>{c.date}</dt><dd>{when ? <time dateTime={data.examDate ?? undefined}>{when}</time> : c.unsaved}{days ? <small>{days}</small> : null}</dd></div>
@@ -135,7 +135,7 @@ function ReportCards({ data }: { data: PlacementReport }) {
           const Icon = icons[skill];
           return (
             <Paper key={skill} component="li" variant="outlined" className="placement-report__card placement-report__skill">
-              <h3><span className="placement-report__icon"><Icon size={18} strokeWidth={1.65} aria-hidden /></span>{t("placement.skill." + skill)}</h3>
+              <h3><span className="placement-report__icon"><Icon weight="duotone" size={18} aria-hidden /></span>{t("placement.skill." + skill)}</h3>
               <div className="placement-report__metric">
                 {score != null ? <><span>{c.band}</span><strong>{formatBand(score)}</strong></> : null}
                 {counts ? <><span>{c.raw}</span><strong>{n(counts.raw)} <small>{c.of}</small> {n(counts.max)}</strong>{unanswered != null && <small>{n(unanswered)} {locale === "fa" ? "بی‌پاسخ" : "unanswered"}</small>}</> : null}

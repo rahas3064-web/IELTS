@@ -1,5 +1,5 @@
 import { Button, LinearProgress, Paper, Typography } from "@mui/material";
-import { ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, Clock3, History, ListChecks } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarBlank as CalendarDays, CheckCircle as CheckCircle2, Clock as Clock3, ClockCounterClockwise as History, ListChecks } from "@/src/design-system/icons/phosphor";
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useT } from "@/src/i18n";

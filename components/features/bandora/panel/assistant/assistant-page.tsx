@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { MessageSquarePlus, PenLine, Send, Sparkles, Trash2 } from "lucide-react";
+import { ChatCircleDots as MessageSquarePlus, PencilSimpleLine as PenLine, PaperPlaneTilt as Send, Sparkle as Sparkles, Trash as Trash2 } from "@/src/design-system/icons/phosphor";
 import Link from "@/components/link";
 import { api, ApiClientError } from "@/src/lib/api-client";
 import { errorText } from "@/src/lib/error-message";
@@ -165,7 +165,7 @@ export function AssistantPage() {
       <div className="bd-assistant__layout">
         <aside className="bd-card bd-assistant__history" aria-label={t("assistant.history")}>
           <button type="button" className="bd-btn bd-btn--outline bd-btn--block" onClick={newConversation}>
-            <MessageSquarePlus size={16} strokeWidth={1.6} aria-hidden />
+            <MessageSquarePlus size={16} aria-hidden />
             {t("assistant.new")}
           </button>
           <p className="bd-legend">{t("assistant.history")}</p>
@@ -177,7 +177,7 @@ export function AssistantPage() {
                   {conversation.title || t("assistant.untitled")}
                 </button>
                 <button type="button" className="bd-iconbtn" aria-label={t("assistant.delete")} onClick={() => removeConversation(conversation.id)}>
-                  <Trash2 size={15} strokeWidth={1.6} aria-hidden />
+                  <Trash2 size={15} aria-hidden />
                 </button>
               </li>
             ))}
@@ -188,7 +188,7 @@ export function AssistantPage() {
           <div className="bd-assistant__thread">
             {messages.length === 0 && !pending ? (
               <div className="bd-assistant__empty">
-                <Sparkles size={22} strokeWidth={1.4} aria-hidden />
+                <Sparkles size={22} aria-hidden />
                 <p className="bd-muted">{t("assistant.empty")}</p>
               </div>
             ) : null}
@@ -215,7 +215,7 @@ export function AssistantPage() {
                 {t("assistant.mode.chat")}
               </button>
               <button type="button" className="bd-chip" aria-pressed={mode === "writing_review"} onClick={() => setMode("writing_review")}>
-                <PenLine size={15} strokeWidth={1.6} aria-hidden /> {t("assistant.mode.review")}
+                <PenLine size={15} aria-hidden /> {t("assistant.mode.review")}
               </button>
             </div>
 
@@ -287,7 +287,7 @@ export function AssistantPage() {
               className="bd-btn bd-btn--solid"
               disabled={blocked || exhausted || !(mode === "chat" ? question.trim() : essay.trim())}
             >
-              {mode === "chat" ? <Send size={16} strokeWidth={1.6} aria-hidden /> : <PenLine size={16} strokeWidth={1.6} aria-hidden />}
+              {mode === "chat" ? <Send size={16} aria-hidden /> : <PenLine size={16} aria-hidden />}
               {sending ? t("assistant.sending") : mode === "chat" ? t("assistant.chat.send") : t("assistant.review.submit")}
             </button>
             {mode === "writing_review" ? <p className="bd-hint">{t("assistant.estimateNote")}</p> : null}
@@ -303,7 +303,7 @@ function MessageBubble({ message }: { message: AssistantMessage }) {
   if (message.role === "assistant") {
     return (
       <article className="bd-msg bd-msg--bot">
-        <p className="bd-msg__who"><Sparkles size={14} strokeWidth={1.6} aria-hidden /> {t("assistant.bot")}</p>
+        <p className="bd-msg__who"><Sparkles size={14} aria-hidden /> {t("assistant.bot")}</p>
         <AssistantMarkdown text={message.content} />
       </article>
     );

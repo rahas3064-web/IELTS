@@ -2,7 +2,7 @@ import { Wordmark } from "@/components/features/bandora/wordmark";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Radio } from "@mui/material";
-import { Check, Circle, Clock3, X } from "lucide-react";
+import { Check, Circle, Clock as Clock3, X } from "@/src/design-system/icons/phosphor";
 import Link from "@/components/link";
 import { api } from "@/src/lib/api-client";
 import { errorText } from "@/src/lib/error-message";

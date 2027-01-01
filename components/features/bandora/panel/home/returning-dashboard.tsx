@@ -1,5 +1,5 @@
 import { Alert, Button, LinearProgress, Paper, Skeleton, Typography } from "@mui/material";
-import { ArrowUpLeft, ArrowUpRight, BookOpen, CalendarDays, Check, Clock3, Flame, TrendingUp } from "lucide-react";
+import { ArrowUpLeft, ArrowUpRight, BookOpen, CalendarBlank as CalendarDays, Check, Clock as Clock3, Fire as Flame, TrendUp as TrendingUp } from "@/src/design-system/icons/phosphor";
 import { Link } from "react-router-dom";
 import { useT } from "@/src/i18n";
 import type { FrameValue } from "../shell/frame-context";
@@ -117,7 +117,7 @@ export function ReturningDashboard({ data, loading, failed, retry, assessed }: P
           </>}
       </Paper>
       <Paper component="section" aria-labelledby="rd-streak-title" variant="outlined" className="rd-streak">
-        <h2 id="rd-streak-title"><Flame aria-hidden="true" />{c.streak}</h2>
+        <h2 id="rd-streak-title"><Flame weight="duotone" aria-hidden="true" />{c.streak}</h2>
         {data?.streak
           ? <>
               <div className="rd-streak-count">

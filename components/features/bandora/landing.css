@@ -201,13 +201,6 @@ body:has(.bandora-landing) {
   background: linear-gradient(145deg, var(--landing-paper), var(--landing-secondary));
   box-shadow: 0 4px 0 var(--landing-border), 0 10px 12px -8px var(--landing-primary), inset 0 1px 0 var(--landing-paper);
 }
-.bandora-landing .bd-feature-object svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.45;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 .bandora-landing .bd-feature h3 {
   margin: 0 0 8px;
   font: 750 clamp(20px, 2.4vw, 27px)/1.55 Estedad, Vazirmatn, sans-serif;
@@ -343,4 +336,10 @@ body:has(.bandora-landing) {
   display: grid; place-items: center; flex: none; inline-size: 32px; block-size: 32px;
   border: 2px solid var(--landing-border); border-radius: 50%; font-weight: 700;
 }
-.bandora-landing .bd-premium-status { color: var(--landing-paper); }
+.bandora-landing .bd-premium-benefit { display: flex; gap: 10px; align-items: center; margin: 0 0 12px; }
+.bandora-landing .bd-premium-status { color: var(--landing-accent); margin: 0 0 16px; font-size: 14px; }
+.bandora-landing .bd-premium-selection { margin-block-start: auto; }
+.bandora-landing .bd-premium-selection summary { display: block; cursor: pointer; }
+.bandora-landing .bd-premium-selection summary:focus-visible { outline: 2px solid var(--landing-accent); outline-offset: 4px; }
+.bandora-landing .bd-premium-selection fieldset { margin-block: 16px 0; border: 1px solid var(--landing-accent); border-radius: 8px; padding: 8px 12px; }
+.bandora-landing .bd-premium-selection label { display: inline-flex; gap: 6px; align-items: center; margin-inline-end: 16px; min-height: 44px; }

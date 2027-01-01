@@ -13,7 +13,7 @@ function SidebarLink({ item, pathname }: { item: NavItem; pathname: string }) {
   const active = isNavActive(pathname, item.href);
   return (
     <Link href={item.href} className="bd-navlink" aria-current={active ? "page" : undefined}>
-      <BdIcon name={NAV_ICONS[item.id]} size={24} />
+      <BdIcon name={NAV_ICONS[item.id]} active={active} size={24} />
       <span>{t(item.labelKey)}</span>
     </Link>
   );

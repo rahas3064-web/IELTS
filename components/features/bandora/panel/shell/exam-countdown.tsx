@@ -1,5 +1,5 @@
 import Link from "@/components/link";
-import { CalendarClock } from "lucide-react";
+import { CalendarDots as CalendarClock } from "@/src/design-system/icons/phosphor";
 import { useT } from "@/src/i18n";
 import type { FrameData } from "@/components/features/bandora/panel/shell/frame-context";
 
@@ -13,7 +13,7 @@ export function ExamCountdown({ countdown }: { countdown: FrameData["examCountdo
   if (days === null || past) {
     return (
       <Link href={GOAL_LINK} className="bd-countdown bd-countdown--link">
-        <CalendarClock size={16} strokeWidth={1.6} aria-hidden />
+        <CalendarClock size={16} aria-hidden />
         <span>{t(past ? "countdown.past" : "countdown.set")}</span>
       </Link>
     );
@@ -21,7 +21,7 @@ export function ExamCountdown({ countdown }: { countdown: FrameData["examCountdo
   const key = days === 0 ? "countdown.today" : precision === "approx" ? "countdown.approx" : "countdown.days";
   return (
     <p className="bd-countdown">
-      <CalendarClock size={16} strokeWidth={1.6} aria-hidden />
+      <CalendarClock size={16} aria-hidden />
       <span>{t(key, { n: days })}</span>
     </p>
   );

@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type FormEvent } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeSlash as EyeOff } from "@/src/design-system/icons/phosphor";
 import { api } from "@/src/lib/api-client";
 import { errorText } from "@/src/lib/error-message";
 import { normalizePhone } from "@/src/lib/phone";

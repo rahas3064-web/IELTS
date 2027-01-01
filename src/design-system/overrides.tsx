@@ -1,5 +1,5 @@
 import { alpha, lighten, type ThemeOptions } from "@mui/material/styles";
-import { ChevronDown, CircleAlert, CircleCheck, Info, TriangleAlert, X } from "lucide-react";
+import { CaretDown as ChevronDown, WarningCircle as CircleAlert, CheckCircle as CircleCheck, Info, Warning as TriangleAlert, X } from "@/src/design-system/icons/phosphor";
 import { coolPrimaryInteraction, geometry, interaction, lightSecondaryRoles, motion, resolveScheme, statusNames, type AppearanceMode, type PaletteVariant } from "./tokens";
 import { mobile, reducedMotion } from "./typography";
 
