@@ -6,7 +6,7 @@ export function AuthTerms({ id }: { id?: string }) {
   return (
     <p id={id} className="bd-hint">
       {locale === "fa" ? (
-        <>با ورود یا ثبت‌نام، <Link href="/terms" target="_blank" rel="noopener noreferrer">قوانین و مقررات بندورا</Link> را می‌پذیرید.</>
+        <>با ورود یا ثبت‌نام، کاربران با <Link href="/terms" target="_blank" rel="noopener noreferrer">قوانین و مقررات بندورا</Link> موافقت می‌کنند.</>
       ) : (
         <>By signing in or creating an account, you agree to <Link href="/terms" target="_blank" rel="noopener noreferrer">Bandora’s Terms of Use</Link>.</>
       )}
@@ -28,5 +28,5 @@ export function AuthSupport() {
 
 export function SmsUnavailable() {
   const { locale } = useT();
-  return <p className="bd-alert" role="status">{locale === "fa" ? "ارسال کد پیامکی فعلاً در دسترس نیست." : "Text message verification is currently unavailable."}</p>;
+  return <p className="bd-sms-notice" role="status">{locale === "fa" ? "ارسال کد پیامکی فعلاً در دسترس نیست. کمی بعد دوباره تلاش کنید یا با پشتیبانی تماس بگیرید." : "Text message verification is currently unavailable. Try again later or contact support."}</p>;
 }

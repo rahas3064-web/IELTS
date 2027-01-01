@@ -1,4 +1,3 @@
-import Link from "@/components/link";
 import { CHECK_PATH, FAQ_HEAD, FINAL_CTA, FREE_FEATURES, PREMIUM_FEATURES, PRICING_HEAD, faqView } from "@/components/features/bandora/content";
 import { SignupLink, estedad } from "@/components/features/bandora/bits";
 
@@ -25,19 +24,7 @@ export function BandoraPricing({ onSignup }: { onSignup: () => void }) {
           </div>
           <div data-reveal="1" className="bd-premium-card">
             <h3>اشتراک ویژه</h3>
-            <div className="bd-premium-prices">
-              <p><span>یک‌ماهه</span><strong>۹۹۸٬۰۰۰ <small>تومان</small></strong></p>
-              <p><span>سه‌ماهه</span><strong>۱٬۸۹۷٬۰۰۰ <small>تومان</small></strong></p>
-            </div>
-            <ul style={{ listStyle: "none", margin: "0 0 36px", padding: 0, display: "grid", gap: 14, flex: 1 }}>
-              {PREMIUM_FEATURES.map((item) => (
-                <li key={item} style={{ display: "flex", gap: 12, alignItems: "center", fontSize: 17 }}>
-                  <Check color="var(--landing-accent)" />
-                  {item}
-                </li>
-              ))}
-            </ul>
-            <Link href="/app/subscription" className="bd-cream bd-premium-link">مشاهدهٔ اشتراک ویژه</Link>
+            <p className="bd-premium-status">{PREMIUM_FEATURES[0]}</p>
           </div>
         </div>
       </div>

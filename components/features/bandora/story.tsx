@@ -1,25 +1,5 @@
-import { CTA, FEATURES, FEATURES_HEAD, HOW_HEAD, PHILOSOPHY, stepViews, trustViews, type Timeline } from "@/components/features/bandora/content";
+import { CTA, FEATURES, FEATURES_HEAD, HOW_HEAD, PHILOSOPHY, stepViews, type Timeline } from "@/components/features/bandora/content";
 import { estedad } from "@/components/features/bandora/bits";
-
-export function BandoraTrust({ mobile }: { mobile: boolean }) {
-  return (
-    <section data-screen-label="03 Trust Bar" style={{ borderTop: "1px solid var(--landing-border)", borderBottom: "1px solid var(--landing-border)" }}>
-      <div data-reveal="1" style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,300px),1fr))" }}>
-        {trustViews(mobile).map((item) => (
-          <div key={item.title} style={{ padding: "36px 32px", display: "flex", gap: 18, alignItems: "flex-start", borderTop: item.bt, borderInlineStart: item.bs }}>
-            <svg width="30" height="30" viewBox="0 0 24 24" style={{ width: 30, height: 30, flex: "none", color: "var(--landing-primary)", fill: "none", stroke: "currentColor", strokeWidth: 1.4, strokeLinecap: "round", strokeLinejoin: "round" }}>
-              <path d={item.d} />
-            </svg>
-            <div>
-              <div style={{ fontFamily: estedad, fontWeight: 700, fontSize: 19, color: "var(--landing-ink)", lineHeight: 1.6 }}>{item.title}</div>
-              <div style={{ color: "var(--landing-muted)", fontSize: 15 }}>{item.desc}</div>
-            </div>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
 
 export function BandoraPhilosophy() {
   return (
@@ -43,7 +23,7 @@ function ProgressPath() {
   return (
     <svg className="bd-progress-path" viewBox="0 24 580 348" role="img" aria-labelledby="bd-progress-chart-title bd-progress-chart-steps">
       <title id="bd-progress-chart-title">نمودار پلکانی مسیر آمادگی آیلتس</title>
-      <desc id="bd-progress-chart-steps">تعیین سطح، برنامهٔ مطالعه، تمرین، بازخورد و پیگیری پیشرفت.</desc>
+      <desc id="bd-progress-chart-steps">آشنایی با آزمون، تمرین خواندن، مرور پاسخ‌ها، برنامهٔ مطالعه و پیگیری تمرین.</desc>
       <g style={{ stroke: "var(--landing-border)", strokeWidth: 1, strokeDasharray: "3 5" }}>
         <line x1="490" y1="330" x2="490" y2="362" />
         <line x1="390" y1="270" x2="390" y2="362" />
@@ -61,11 +41,11 @@ function ProgressPath() {
       </g>
       <circle cx="90" cy="90" r="9" style={{ fill: "var(--landing-primary)", stroke: "var(--landing-primary)" }} />
       <g className="bd-progress-labels">
-        <text x="480" y="308">تعیین سطح</text>
-        <text x="389" y="248">برنامهٔ مطالعه</text>
-        <text x="290" y="188">تمرین</text>
-        <text x="190" y="128">بازخورد</text>
-        <text x="100" y="64" style={{ fill: "var(--landing-primary)", fontWeight: 600 }}>پیگیری پیشرفت</text>
+        <text x="480" y="308">آشنایی با آزمون</text>
+        <text x="389" y="248">تمرین خواندن</text>
+        <text x="290" y="188">مرور پاسخ‌ها</text>
+        <text x="190" y="128">برنامهٔ مطالعه</text>
+        <text x="100" y="64" style={{ fill: "var(--landing-primary)", fontWeight: 600 }}>پیگیری تمرین</text>
       </g>
     </svg>
   );

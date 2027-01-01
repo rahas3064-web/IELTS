@@ -1,3 +1,4 @@
+import { AccountScreen } from "./account-screen";
 import { useState } from "react";
 import { useLocation } from "react-router-dom";
 import Link from "@/components/link";
@@ -20,7 +21,7 @@ export function LoginPage() {
   const [seconds, setSeconds] = useState<number | null>(null);
 
   return (
-    <main className="bd-auth">
+    <AccountScreen>
       <GuestLocaleToggle />
       <Logo href="/" />
       <section className="bd-card bd-auth__card" aria-labelledby="login-title">
@@ -47,6 +48,6 @@ export function LoginPage() {
         <AuthSupport />
       </section>
       <LegalLinks />
-    </main>
+    </AccountScreen>
   );
 }

@@ -1,0 +1,37 @@
+.bd-account-screen { min-block-size: 100dvh; background: var(--vr-bg); color: var(--vr-ink); }
+.bd-account-screen .bd-auth { width: min(100%, 480px); gap: 16px; padding: 24px clamp(16px, 5vw, 24px) 40px; }
+.bd-account-screen .bd-auth__card {
+  background: var(--vr-surface); border: 1px solid var(--vr-border); border-radius: 16px;
+  padding: clamp(16px, 5vw, 28px); box-shadow: 0 12px 28px -24px var(--vr-ink);
+}
+.bd-account-screen .bd-title { color: var(--vr-ink); font-size: clamp(1.35rem, 3vw, 1.75rem); }
+.bd-account-screen .bd-auth__card form { display: grid; gap: 12px; }
+.bd-account-screen .bd-auth__card form .bd-field { margin: 0; }
+.bd-account-screen :is(.bd-input, .MuiOutlinedInput-root) { min-block-size: 48px; }
+.bd-account-screen .bd-input { background: var(--vr-surface); color: var(--vr-ink); border-color: var(--vr-outline); }
+.bd-account-screen .bd-input::placeholder { color: var(--vr-muted); opacity: 1; }
+.bd-account-screen .bd-input[aria-invalid="true"] { border-color: var(--vr-error); }
+.bd-account-screen :is(.bd-error, .bd-field-error) { color: var(--vr-error); font-size: .875rem; }
+.bd-account-screen .bd-sms-notice { background: var(--vr-raised); color: var(--vr-ink); padding: 12px; border-radius: 8px; }
+.bd-app .bd-account-screen .bd-btn--solid,
+.bd-app .bd-account-screen .bd-btn--solid:hover,
+.bd-app .bd-account-screen .MuiButton-contained,
+.bd-app .bd-account-screen .MuiButton-contained:hover { color: var(--vr-on-primary); background: var(--vr-primary); border-color: var(--vr-primary); }
+.bd-app .bd-account-screen :is(.bd-btn--solid,.MuiButton-contained):not(:disabled):hover { filter: brightness(.94); }
+.bd-account-screen .bd-btn--solid:disabled { opacity: .7; }
+.bd-account-screen :is(.bd-btn--block,.MuiButton-contained) { min-block-size: 48px; }
+.bd-account-screen :is(.bd-linkbtn, a:not(.bd-logo)) { color: var(--vr-accent); }
+.bd-account-screen :is(.bd-hint,.bd-auth__more,.bd-muted) { color: var(--vr-muted); }
+.bd-account-screen :is(a, button, input):focus-visible { outline: 2px solid var(--vr-focus); outline-offset: 2px; }
+.bd-account-screen .bd-otp { gap: clamp(4px, 2vw, 8px); }
+.bd-account-screen .bd-password-input { position: relative; }
+.bd-account-screen .bd-password-input .bd-input { padding-inline-end: 56px; width: 100%; }
+.bd-account-screen .bd-password-input:dir(rtl) .bd-input { padding-left: 56px; padding-right: 14px; }
+.bd-account-screen .bd-password-input button {
+  position: absolute; inset-inline-end: 2px; inset-block-start: 2px; width: 44px; height: 44px;
+  display: grid; place-items: center; color: var(--vr-accent); border-radius: 8px;
+}
+.bd-account-screen .bd-auth__card .bd-auth__more { margin-block: 0; }
+@media(prefers-reduced-motion: reduce) {
+  .bd-account-screen :is(input, button, a) { transition: none; }
+}

@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { nextFaq, type Lang, type Timeline } from "@/components/features/bandora/content";
 import { BandoraHeader, BandoraFooter } from "@/components/features/bandora/header";
 import { BandoraHero } from "@/components/features/bandora/hero";
-import { BandoraFeatures, BandoraHow, BandoraPhilosophy, BandoraTrust } from "@/components/features/bandora/story";
+import { BandoraFeatures, BandoraHow, BandoraPhilosophy } from "@/components/features/bandora/story";
 import { BandoraFaq, BandoraFinalCta, BandoraPricing } from "@/components/features/bandora/plans";
 import { useBandoraMotion, useMobileWidth } from "@/components/features/bandora/use-bandora-motion";
 import "@/components/features/bandora/landing.css";
@@ -54,7 +54,6 @@ export function LandingPage() {
         onOpenSignup={() => openAuth("signup")}
       />
       <BandoraHero onSignup={() => openAuth("signup")} />
-      <BandoraTrust mobile={mobile} />
       <BandoraPhilosophy />
       <BandoraFeatures />
       <BandoraHow mobile={mobile} timeline={timeline} />

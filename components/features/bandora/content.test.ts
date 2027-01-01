@@ -10,53 +10,32 @@ import {
   SKILLS,
   STEPS,
   TASKS,
-  TRUST,
   faqView,
   langColors,
   menuIcon,
   nextFaq,
-  skillDash,
   stepViews,
   timelineFromCenters,
   timelineKey,
   toFa,
-  trustViews,
 } from "@/components/features/bandora/content";
 
 describe("bandora landing content", () => {
-  it("converts digits to Persian and keeps the ring math", () => {
-    expect(toFa(1)).toBe("۱");
+  it("shows a raw reading sample and leaves unassessed skills unset", () => {
     expect(toFa("04")).toBe("۰۴");
-    expect(skillDash(72)).toBe("99.5 138.2");
-    expect(skillDash(64)).toBe("88.4 138.2");
-    expect(skillDash(52)).toBe("71.9 138.2");
-    expect(skillDash(48)).toBe("66.3 138.2");
-    expect(SKILLS.map((skill) => skill.dash)).toEqual([
-      "99.5 138.2",
-      "88.4 138.2",
-      "71.9 138.2",
-      "66.3 138.2",
-    ]);
-    expect(SKILLS.map((skill) => skill.band)).toEqual(["۶٫۵", "۶٫۰", "۵٫۵", "۵٫۵"]);
+    expect(SKILLS.map(({ result }) => result)).toEqual([null, "۶ از ۸", null, null]);
   });
 
   it("uses Persian marketing copy and preserves the entry routes", () => {
     expect(HERO.title).toBe("آیلتس، با مسیری که برای تو ساخته شده.");
-    expect(NAV.map((item) => item.label)).toEqual(["امکانات", "نحوه کار", "تعرفه‌ها", "سؤالات متداول"]);
+    expect(NAV.map((item) => item.label)).toEqual(["امکانات", "نحوه کار", "دسترسی", "سؤالات متداول"]);
     expect(NAV.map((item) => item.href)).toEqual(["#features", "#how-it-works", "#pricing", "#faq"]);
-    expect(FREE_FEATURES).toEqual(["بخش اولِ تمرین‌های شماره‌دارِ موجود", "تمرین‌های منتخب رایگان"]);
-    expect(PREMIUM_FEATURES).toEqual(["دسترسی به همهٔ بخش‌های تمرین‌های منتشرشده"]);
+    expect(FREE_FEATURES).toEqual(["تمرین خواندن با ۸ سؤال", "دلیل پاسخ‌ها و برنامهٔ مطالعه"]);
+    expect(PREMIUM_FEATURES).toEqual(["خرید اشتراک ویژه فعلاً فعال نیست."]);
     expect(FEATURES.map((item) => item.key)).toEqual(["placement", "plan", "practice", "feedback"]);
-    expect(TASKS.map((task) => task.label)).toEqual([
-      "تمرین شنیدن · ۲۰ دقیقه",
-      "مرور واژگان · ۱۰ دقیقه",
-      "تمرین نوشتن · ۳۰ دقیقه",
-    ]);
-    expect(TASKS[0]?.td).toBe("line-through");
-    expect(TASKS[2]?.td).toBe("none");
-    expect(TASKS[0]?.fg).toBe("var(--landing-muted)");
-    expect(TASKS[2]?.ic).toBe("transparent");
-    expect(FAQ).toHaveLength(7);
+    expect(TASKS.map(({ label }) => label)).toEqual(["تمرین خواندن · ۱۰ دقیقه"]);
+    expect(TASKS[0]?.td).toBe("none");
+    expect(FAQ).toHaveLength(5);
     expect(FAQ.map(({ q, a }) => q + a).join(" ")).not.toMatch(/[A-Za-z]/);
     expect(CTA).toEqual({
       signup: "/signup",
@@ -82,23 +61,7 @@ describe("bandora landing content", () => {
       enBg: "var(--landing-primary)",
       enFg: "var(--landing-on-primary)",
     });
-    expect(FEATURES[0]?.title).toBe("تعیین سطح");
-  });
-
-  it("draws trust dividers from the 900px breakpoint", () => {
-    const desktop = trustViews(false);
-    const mobile = trustViews(true);
-    expect(desktop.map((item) => [item.bt, item.bs])).toEqual([
-      ["0", "0"],
-      ["0", "1px solid var(--landing-border)"],
-      ["0", "1px solid var(--landing-border)"],
-    ]);
-    expect(mobile.map((item) => [item.bt, item.bs])).toEqual([
-      ["0", "0"],
-      ["1px solid var(--landing-border)", "0"],
-      ["1px solid var(--landing-border)", "0"],
-    ]);
-    expect(TRUST[2]?.title).toBe("بازخورد بگیر");
+    expect(FEATURES[0]?.title).toBe("آشنایی با آزمون");
   });
 
   it("activates only the first step before the timeline exists", () => {
@@ -110,7 +73,7 @@ describe("bandora landing content", () => {
     expect(steps.map((step) => step.n)).toEqual(["۱", "۲", "۳", "۴", "۵"]);
     expect(steps[0]?.fill).toBe("0.0%");
     expect(steps.map(({ connected }) => connected)).toEqual([true, true, true, true, false]);
-    expect(STEPS[4]).toBe("تمرین کن و بازخورد بگیر");
+    expect(STEPS[4]).toBe("برای مطالعه برنامه بچین");
   });
 
   it("fills connectors from the viewport line", () => {
@@ -137,7 +100,7 @@ describe("bandora landing content", () => {
     expect(nextFaq(0, 3)).toBe(3);
     expect(nextFaq(-1, 3)).toBe(3);
     const first = faqView(0);
-    expect(first.map((item) => item.open)).toEqual([true, false, false, false, false, false, false]);
+    expect(first.map((item) => item.open)).toEqual([true, false, false, false, false]);
     expect(first[0]?.rows).toBe("1fr");
     expect(first[0]?.rot).toBe("rotate(180deg)");
     expect(first[1]?.rows).toBe("0fr");

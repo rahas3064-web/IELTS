@@ -1,3 +1,4 @@
+import { AccountScreen } from "./account-screen";
 import { LegalLinks } from "@/components/features/bandora/legal/document";
 import { Logo } from "@/components/features/bandora/panel/ui/logo";
 import { useAuth } from "@/src/auth/auth-provider";
@@ -10,7 +11,7 @@ export function CompleteRegistrationPage() {
   const { refresh, logout } = useAuth();
   const fa = locale === "fa";
   return (
-    <main className="bd-auth">
+    <AccountScreen>
       <Logo href="/" />
       <section className="bd-card bd-auth__card" aria-labelledby="completion-title">
         <h1 id="completion-title" className="bd-title">{fa ? "تکمیل ثبت‌نام" : "Complete your registration"}</h1>
@@ -24,6 +25,6 @@ export function CompleteRegistrationPage() {
         </p>
       </section>
       <LegalLinks />
-    </main>
+    </AccountScreen>
   );
 }

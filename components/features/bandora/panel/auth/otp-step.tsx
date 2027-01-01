@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { ApiClientError, api } from "@/src/lib/api-client";
+import { smsRequestError } from "./sms-request-error";
 import { errorText } from "@/src/lib/error-message";
 import { useAuth } from "@/src/auth/auth-provider";
 import { formatClock, useT } from "@/src/i18n";
@@ -61,12 +62,13 @@ export function OtpStep({ phone, initialSeconds, onChangePhone, purpose, onVerif
     setCode("");
     try {
       const result = await api.post<{ ok: boolean; resendAfterSec?: number; resendAfter?: number }>("/api/auth/otp/request", { phone, purpose });
+      if (!result.ok) throw new ApiClientError({ code: "sms_failed", status: 503 });
       restart(resendSeconds(result));
       setLocked(false);
       setResetKey((key) => key + 1);
     } catch (failure) {
       if (failure instanceof ApiClientError && failure.retryAfter !== null) restart(failure.retryAfter);
-      setError(errorText(failure, i18n));
+      setError(smsRequestError(failure, i18n));
       setLocked(failure instanceof ApiClientError && failure.code === "otp_locked");
     } finally {
       inFlight.current = false;
@@ -86,11 +88,11 @@ export function OtpStep({ phone, initialSeconds, onChangePhone, purpose, onVerif
           disabled={busy || locked}
           invalid={error !== null}
           resetKey={resetKey}
-          describedBy="otp-sent"
+          describedBy={error ? "otp-sent otp-problem" : "otp-sent"}
         />
         <p className="bd-sr" aria-live="polite">{busy ? t("login.otp.checking") : ""}</p>
         {error ? (
-          <p className="bd-error" role="alert">
+          <p id="otp-problem" className="bd-error" role="alert">
             <AlertCircle size={16} strokeWidth={1.6} aria-hidden />
             <span>{error}</span>
           </p>

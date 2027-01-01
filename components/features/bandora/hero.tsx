@@ -1,4 +1,4 @@
-import { AI_FEEDBACK, CHECK_PATH, CTA, HERO, SKILLS, TASKS } from "@/components/features/bandora/content";
+import { SAMPLE_FEEDBACK, CHECK_PATH, CTA, HERO, SKILLS, TASKS } from "@/components/features/bandora/content";
 import { SignupLink, estedad } from "@/components/features/bandora/bits";
 
 export function BandoraHero({ onSignup }: { onSignup: () => void }) {
@@ -8,7 +8,7 @@ export function BandoraHero({ onSignup }: { onSignup: () => void }) {
         <div className="bd-landing-hero-copy" data-reveal="1">
           <h1 style={{ fontFamily: estedad, fontWeight: 800, fontSize: "clamp(34px,4.6vw,56px)", lineHeight: 1.4, margin: "0 0 24px", color: "var(--landing-ink)", textWrap: "balance" }}>{HERO.title}</h1>
           <p style={{ margin: "0 0 36px", maxWidth: 520, color: "var(--landing-muted)", textWrap: "pretty" }}>{HERO.body}</p>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 14 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
             <SignupLink className="bd-solid-lift" style={{ borderRadius: 4, padding: "13px 30px" }} onOpen={onSignup}>شروع رایگان</SignupLink>
             <a href={CTA.philosophy} className="bd-outline-lift" style={{ borderRadius: 4, padding: "13px 28px" }}>بیشتر با بندورا آشنا شو</a>
           </div>
@@ -20,12 +20,12 @@ export function BandoraHero({ onSignup }: { onSignup: () => void }) {
             <span style={{ width: 9, height: 9, borderRadius: "50%", background: "var(--landing-border)" }} />
             <div style={{ marginInlineStart: 10, flex: 1, maxWidth: 260, border: "1px solid var(--landing-border)", borderRadius: 4, background: "var(--landing-paper)", fontSize: 12, color: "var(--landing-muted)", padding: "0 10px" }}>داشبورد بندورا · نمایش نمونه</div>
           </div>
-          <div style={{ padding: 18, display: "grid", gap: 14, fontSize: 13, lineHeight: 1.5, textAlign: "start" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%, 200px),1fr))", gap: 14 }}>
+          <div style={{ padding: 18, display: "grid", gap: 16, fontSize: 13, lineHeight: 1.5, textAlign: "start" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%, 200px),1fr))", gap: 16 }}>
               <LevelCard />
               <PlanCard />
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%, 200px),1fr))", gap: 14 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%, 200px),1fr))", gap: 16 }}>
               <SkillsCard />
               <FeedbackCard />
             </div>
@@ -39,21 +39,8 @@ export function BandoraHero({ onSignup }: { onSignup: () => void }) {
 function LevelCard() {
   return (
     <div style={{ border: "1px solid var(--landing-border)", borderRadius: 6, padding: 14, background: "var(--landing-paper)" }}>
-      <div style={{ font: "650 13px Vazirmatn,sans-serif", color: "var(--landing-primary)" }}>تعیین سطح</div>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: 6 }}>
-        <div>
-          <div style={{ font: "500 11px 'Vazirmatn'", color: "var(--landing-muted)" }}>سطح فعلی</div>
-          <div style={{ font: "700 24px/1.35 Estedad,Vazirmatn,sans-serif", color: "var(--landing-ink)" }}>متوسط</div>
-        </div>
-        <div style={{ textAlign: "end" }}>
-          <div style={{ font: "500 11px 'Vazirmatn'", color: "var(--landing-muted)" }}>نمرهٔ هدف</div>
-          <div style={{ font: "700 24px/1.35 Estedad,Vazirmatn,sans-serif", color: "var(--landing-primary)" }}>۷</div>
-        </div>
-      </div>
-      <div style={{ marginTop: 12, height: 5, background: "var(--landing-secondary)", borderRadius: 3 }}>
-        <div style={{ width: "46%", height: "100%", background: "var(--landing-ink)", borderRadius: 3 }} />
-      </div>
-      <div style={{ marginTop: 6, fontSize: 11, color: "var(--landing-muted)" }}>نمرهٔ فعلی ۵، نمرهٔ هدف ۷</div>
+      <div style={{ font: "650 13px Vazirmatn,sans-serif", color: "var(--landing-primary)" }}>آشنایی با آزمون</div>
+      <p style={{ margin: "8px 0 0", color: "var(--landing-muted)" }}>چند سؤال نمونه، بدون نمرهٔ تعیین‌سطح</p>
     </div>
   );
 }
@@ -79,16 +66,12 @@ function PlanCard() {
 function SkillsCard() {
   return (
     <div style={{ border: "1px solid var(--landing-border)", borderRadius: 6, padding: 14, background: "var(--landing-paper)" }}>
-      <div style={{ font: "650 13px Vazirmatn,sans-serif", color: "var(--landing-primary)", marginBottom: 10 }}>وضعیت مهارت‌ها</div>
+      <div style={{ font: "650 13px Vazirmatn,sans-serif", color: "var(--landing-primary)", marginBottom: 10 }}>نتیجهٔ نمونهٔ تمرین</div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(2,1fr)", gap: 10 }}>
         {SKILLS.map((skill) => (
-          <div key={skill.name} style={{ display: "flex", alignItems: "center", gap: 9 }}>
-            <svg width="46" height="46" viewBox="0 0 52 52" style={{ width: 46, height: 46, flex: "none" }}>
-              <circle cx="26" cy="26" r="22" style={{ fill: "none", stroke: "var(--landing-secondary)", strokeWidth: 4 }} />
-              <circle cx="26" cy="26" r="22" style={{ fill: "none", stroke: "var(--landing-success)", strokeWidth: 4, strokeLinecap: "round", strokeDasharray: skill.dash, transform: "rotate(-90deg)", transformOrigin: "center" }} />
-              <text x="26" y="30" style={{ textAnchor: "middle", font: "700 12px Vazirmatn,sans-serif", fill: "var(--landing-ink)" }}>{skill.band}</text>
-            </svg>
-            <span style={{ fontSize: 11, lineHeight: 1.3, color: "var(--landing-muted)" }}>{skill.name}</span>
+          <div key={skill.name} className="bd-hero-skill">
+            <span className="bd-hero-skill__ring" aria-hidden="true">{skill.result ? "۶/۸" : "—"}</span>
+            <span>{skill.name}<small>{skill.result ?? "ارزیابی نشده"}</small></span>
           </div>
         ))}
       </div>
@@ -105,7 +88,7 @@ function FeedbackCard() {
         </svg>
         بازخورد تمرین
       </div>
-      <div style={{ marginTop: 8, fontSize: 12, color: "var(--landing-ink)", direction: "rtl", textAlign: "right" }}>{AI_FEEDBACK}</div>
+      <div style={{ marginTop: 8, fontSize: 12, color: "var(--landing-ink)", direction: "rtl", textAlign: "right" }}>{SAMPLE_FEEDBACK}</div>
     </div>
   );
 }

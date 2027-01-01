@@ -1,3 +1,4 @@
+import { AccountScreen } from "./account-screen";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Link from "@/components/link";
@@ -22,7 +23,7 @@ export function ForgotPasswordPage() {
   const fa = locale === "fa";
 
   return (
-    <main className="bd-auth">
+    <AccountScreen>
       <GuestLocaleToggle />
       <Logo href="/" />
       <section className="bd-card bd-auth__card" aria-labelledby="recovery-title">
@@ -53,6 +54,6 @@ export function ForgotPasswordPage() {
         <AuthSupport />
       </section>
       <LegalLinks />
-    </main>
+    </AccountScreen>
   );
 }

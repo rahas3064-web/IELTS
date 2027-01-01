@@ -333,3 +333,14 @@ body:has(.bandora-landing) {
   }
   .bandora-landing .bd-feature:hover .bd-feature-object { translate: 0 -2px; }
 }
+
+.bandora-landing .bd-hero-skill {
+  display: flex; align-items: center; gap: 8px; min-inline-size: 0;
+  font-size: 12px; color: var(--landing-ink);
+}
+.bandora-landing .bd-hero-skill small { display: block; color: var(--landing-muted); font-size: .85em; }
+.bandora-landing .bd-hero-skill__ring {
+  display: grid; place-items: center; flex: none; inline-size: 32px; block-size: 32px;
+  border: 2px solid var(--landing-border); border-radius: 50%; font-weight: 700;
+}
+.bandora-landing .bd-premium-status { color: var(--landing-paper); }
